@@ -220,7 +220,11 @@ with sync_playwright() as p:
     c_, p_, e10 = at((2027, 1, 13, 7, 0), '段神社前')  # 水曜：月曜コースのバス停は次の月曜
     b_ = p_.inner_text('#nextbar'); c_.close()
     check('1/18（月）の始発' in b_, '大根占コミュニティ：水曜の段神社前は次の月曜の始発')
-    e4x = e8 + e9 + e10
+    c_, p_, e11 = at((2027, 1, 4, 12, 0), 'にしきの里'); w1 = p_.inner_text('#v-next'); c_.close()   # 冬休み中の月曜
+    c_, p_, e12 = at((2027, 1, 7, 12, 0), 'にしきの里'); w2 = p_.inner_text('#v-next'); c_.close()   # 冬休みの最後の日（木曜）
+    c_, p_, e13 = at((2027, 1, 8, 12, 0), 'にしきの里'); w3 = p_.inner_text('#v-next'); c_.close()   # 冬休み明けの金曜
+    check('13:30' in w1 and '13:00' not in w1 and '13:30' in w2 and '13:00' not in w2 and '13:00' in w3 and '13:30' not in w3, '大根占コミュニティ：冬休み（1/7まで）は午後 13:30 発、1/8 から 13:00 発（v58）')
+    e4x = e8 + e9 + e10 + e11 + e12 + e13
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
