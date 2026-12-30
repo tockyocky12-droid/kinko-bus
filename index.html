@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>きんこうバスナビ｜錦江町のバス時刻と路線地図（試作）</title>
-<meta name="description" content="錦江町（鹿児島県肝属郡）のコミュニティバス・路線バス（海岸線・中央線）・鹿児島中央駅直行バス・根占〜佐多間のバスの、次のバスと時刻表を地図で見られます。大根占・田代麓・神川・根占などのバス停に対応。">
+<meta name="description" content="錦江町（鹿児島県肝属郡）のコミュニティバス・路線バス（海岸線・中央線）・鹿児島中央駅直行バス・空港バスの、次のバスと時刻表を地図で見られます。大根占・田代麓・神川・根占などのバス停に対応。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f6f4a">
 <link rel="icon" href="icon-192.png">
@@ -272,18 +272,17 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
   <section id="v-all" hidden></section>
 
   <footer>
-    <p><b>試作中の非公式アプリです。</b>正式な時刻は下の資料・問い合わせ先で確かめてください。祝日は自動で判定しています。年末年始は、確かめられた運休（根占〜佐多間の12月30日〜1月3日）だけを反映しています。</p>
+    <p><b>試作中の非公式アプリです。</b>正式な時刻は下の資料・問い合わせ先で確かめてください。祝日は自動で判定しています。年末年始は、確かめられた運休（田代地区コミュニティバスの12月31日・1月1日）だけを反映しています。</p>
     <details class="fd"><summary>時刻・運賃の出典（資料と確認日）</summary>
     <table class="src">
       <tr><th>路線など</th><th>資料（改正日）</th><th>確認日</th></tr>
       <tr><td>コミュニティバス・海岸線・中央線</td><td><a id="srcpdf" target="_blank" rel="noopener">錦江町 関連バスの運行時刻表</a>（<span id="srcrev"></span>）</td><td id="srcchk"></td></tr>
       <tr><td>工業高校前の時刻</td><td>鹿児島交通 海岸線・中央線の時刻表（2026年10月1日）</td><td>11月20日</td></tr>
       <tr><td>海岸線・中央線の運賃</td><td>鹿児島交通 運賃表（<a id="farepdf" target="_blank" rel="noopener">海岸線</a>・<a id="farepdf2" target="_blank" rel="noopener">中央線</a>）</td><td id="farechk"></td></tr>
-      <tr><td>根占〜佐多間</td><td><a id="satapdf" target="_blank" rel="noopener">南大隅町 コミュニティバス交通利用案内</a>（令和8年10月1日）</td><td>11月18日</td></tr>
       <tr><td>空港バス</td><td><a id="airpdf" target="_blank" rel="noopener">鹿児島交通 鹿屋～空港線</a>（令和8年4月1日）</td><td>11月20日</td></tr>
       <tr><td>直行バス</td><td><a id="dirpdf" target="_blank" rel="noopener">鹿児島交通 鹿屋～鹿児島直行バス</a>（2026年7月18日）</td><td>11月21日</td></tr>
     </table>
-    <p>運賃は大人・現金の普通運賃。コミュニティバスと根占〜佐多間は無料です。確認日はすべて2026年です。</p>
+    <p>運賃は大人・現金の普通運賃。コミュニティバスは無料です。確認日はすべて2026年です。</p>
     </details>
     <details class="fd"><summary>地図のデータ</summary>
     <p>バス停の位置と路線の道すじは、国土数値情報（国土交通省：バス停留所 令和4年度、バスルート 平成23年度、高速道路時系列 令和7年度）を加工した目安です。点線は、直行バスのフェリー（垂水港〜鴨池港）と、空港バスの大隅縦貫道（道のデータがない区間）です。空港バスの一般道経由の便（1日1往復）は別の道を通ります。背景：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（国土地理院）</p>
@@ -293,8 +292,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
     <p id="reportp" hidden></p>
     <h4>問い合わせ</h4>
     <p>海岸線・中央線・空港バス・直行バス：鹿児島交通 鹿屋営業所 0994-65-2258（<a href="https://www.iwasaki-corp.com/kagoshima_kotsu/contact/" target="_blank" rel="noopener">お問合せページ</a>）<br>
-    田代地区コミュニティバス：錦江町役場 政策企画課 0994-22-3032<br>
-    根占〜佐多間：南大隅町役場 企画観光課 0994-24-3113</p>
+    田代地区コミュニティバス：錦江町役場 政策企画課 0994-22-3032</p>
     <p><button id="clr" class="pbtn">保存した地図の画像を消す</button></p>
     <p>版 <span id="ver"></span></p>
   </footer>
@@ -308,13 +306,13 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v52';
+const APP_VER='v53';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;
 document.getElementById('srcrev').textContent=TIMETABLE_INFO.revised;
 document.getElementById('srcchk').textContent=TIMETABLE_INFO.checked.replace(/^\d+年/,'');
-document.getElementById('satapdf').href=SATA_INFO.url;document.getElementById('airpdf').href=AIRPORT_INFO.url;document.getElementById('dirpdf').href=DIRECT_INFO.url;
+document.getElementById('airpdf').href=AIRPORT_INFO.url;document.getElementById('dirpdf').href=DIRECT_INFO.url;
 // 時刻のまちがいを知らせる先（data/timetable.js の REPORT に、メールか電話を入れると出る）
 if(typeof REPORT!=='undefined'&&(REPORT.mail||REPORT.tel||REPORT.url)){const rp=document.getElementById('reportp');
   const body=encodeURIComponent('バス停：\n路線・便：\nまちがい：\n（アプリの版 '+APP_VER+'）');
@@ -338,7 +336,7 @@ ROUTES.forEach(r=>r.trips.forEach(t=>{const st=r.dirs[t.dir].stops;t.at={};t.seq
   t.times.forEach((v,i)=>{if(v&&v!=='>'){t.at[st[i]]=v;t.seq.push(st[i])}});
   t.last=t.seq[t.seq.length-1];t.tags=t.tags||[]}));
 const ROUTES_AT={};ROUTES.forEach(r=>Object.values(r.dirs).forEach(d=>d.stops.forEach(s=>{(ROUTES_AT[s]=ROUTES_AT[s]||new Set()).add(r.id)})));
-const STOP_GROUPS=[['田代地区コミュニティバスのバス停',TASHIRO],['路線バス・直行バスのバス停',[...new Set([...KAIGAN,...CHUO,...DIRECT])].filter(s=>!TASHIRO.includes(s))],['根占〜佐多間（南大隅町）のバス停',SATA.filter(s=>![...TASHIRO,...KAIGAN,...CHUO].includes(s))],['鹿屋〜鹿児島空港線のバス停',AIRPORT_A.filter(s=>![...KAIGAN,...CHUO,...DIRECT].includes(s))]];
+const STOP_GROUPS=[['田代地区コミュニティバスのバス停',TASHIRO],['路線バス・直行バスのバス停',[...new Set([...KAIGAN,...CHUO,...DIRECT])].filter(s=>!TASHIRO.includes(s))],['鹿屋〜鹿児島空港線のバス停',AIRPORT_A.filter(s=>![...KAIGAN,...CHUO,...DIRECT].includes(s))]];
 const ALL=STOP_GROUPS.flatMap(g=>g[1]);
 
 // ---- 今日の日付と、平日か土日祝か（日本時間・祝日は計算で判定） ----
@@ -550,7 +548,7 @@ if(!ROUTES.some(r=>r.id===route))route='tashiro';
 sel.onchange=()=>selectStop(sel.value,{fly:true});
 // 乗るバス停を、路線ごとに路線図のような並びで選ぶ（下から出る画面）
 const sheet=document.getElementById('sheet'),shTabs=sheet.querySelector('.sh-tabs'),shList=sheet.querySelector('.sh-list'),shDir=sheet.querySelector('.sh-dir');
-const PICK_DIR={sata:'down'}; // 並べる向き（錦江町側から）。ほかは最初の向き
+const PICK_DIR={}; // 並べる向き（錦江町側から）。ほかは最初の向き（v53 で根占〜佐多間を外した）
 let shRoute=null;
 function routeStops(r){const D=r.dirs[PICK_DIR[r.id]]||Object.values(r.dirs)[0];return D.stops}
 function drawSheet(){
@@ -748,7 +746,7 @@ new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png
 
 // 路線の線（白いふち＋色）
 // 同じ道を複数の路線が通る区間は、先に描いた路線の上に、あとの路線を破線で重ねる（色が順に並んで見える）
-const DRAW_ORDER=['chuo','kaigan','tashiro','sata','airport','direct'];
+const DRAW_ORDER=['chuo','kaigan','tashiro','airport','direct'];
 const DOTTED=new Set(); // 道すじではなく向きだけの点線で描く路線（v27から、どの路線も道に沿わせたので空）
 const FERRY=new Set([...(typeof FERRY_SEGS!=='undefined'?FERRY_SEGS:[]),...(typeof GUESS_SEGS!=='undefined'?GUESS_SEGS:[])].map(([a,b])=>[a.join(','),b.join(',')].sort().join('|'))); // 点線で描く区間：直行バスのフェリー（垂水港〜鴨池港）と、空港バスの大隅縦貫道（道のデータがない目安）
 const segKey=(a,b)=>[a.join(','),b.join(',')].sort().join('|');
@@ -775,8 +773,8 @@ DRAW_ORDER.forEach(id=>{
 });
 // バス停（時刻表に載っているバス停だけ）
 // 名前の出し方：MAJOR はいつも、MID は少し拡大したら、そのほかはさらに拡大したら出す（重なりを防ぐ）
-const MAJOR=new Set(['内之牧','花瀬橋','田代麓','大根占','根占','神川','鹿屋','吾平','垂水港','鹿児島中央駅','石蔵','鹿児島空港']);
-const LEFT_LABEL=new Set(['石蔵','ネッピー館','根占港','鹿児島中央駅']); // 名前を左側に出すバス停
+const MAJOR=new Set(['内之牧','花瀬橋','田代麓','大根占','根占','神川','鹿屋','吾平','垂水港','鹿児島中央駅','鹿児島空港']);
+const LEFT_LABEL=new Set(['ネッピー館','根占港','鹿児島中央駅']); // 名前を左側に出すバス停
 const MID=new Set(['花ノ木','南大隅高校前','ネッピー館','坂元','真戸原','壱崎','名主','市役所前','金生町（山形屋）','新田','上原','大浜','片野坂','霧島市役所前']);
 const markers={};
 ALL.forEach(s=>{
