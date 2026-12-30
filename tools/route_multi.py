@@ -1,100 +1,145 @@
-"""LINE_MULTI（道すじのデータがない路線。今は大根占地区コミュニティバス）の線を、N07 のバスルートの道に沿わせる（v56〜）。
-N07 に道がない区間（バス停から250m以上離れている・遠回りになりすぎる）は直線のまま残し、その区間を表示する。
-使い方：python3 -I tools/readshp.py <N07のshpの拡張子なしパス> cp932 /tmp/n07.json
-        python3 -I tools/route_multi.py /tmp/n07.json data/stops.js
-（以下は route_lines.py と同じ道のつながりの作り方）
-
-国土数値情報 バスルート（N07）の線を道のつながり（グラフ）にし、今の LINE_PATHS の点（バス停の位置）どうしを
-道に沿った最短の道すじでつなぐ。重なる区間は路線どうしで同じ点になるよう、区間ごとに一度だけ間引く。
-使い方：python3 -I tools/readshp.py <N07のshpの拡張子なしパス> cp932 /tmp/n07.json
-        python3 -I tools/route_lines.py /tmp/n07.json data/stops.js
+"""大根占地区コミュニティバスの線（data/stops.js の LINE_MULTI・LINE_MULTI_OVER）を、国土地理院の道路中心線に沿って作る（v56〜）。
+使い方：python3 -I tools/fetch_rdcl.py data/stops.js /tmp/rdcl.json
+        python3 -I tools/route_multi.py /tmp/rdcl.json data/stops.js
+・コース（バス停の並び）は tools/oonejime_courses.json。バス停の位置を直したら、上の2つを動かし直す
+・徒歩道・石段・庭園路は使わない。細い道（3m未満）は遠回り扱いにして、なるべく広い道を選ぶ（実際の経路を確かめたものではない）
+・コースどうしで重なる道は1回だけ描く。海岸線など、ほかの路線と重なる区間は LINE_MULTI_OVER に分ける（地図では破線で重ねる）
 """
-import json,re,sys,math,heapq
+import json,re,sys,math,heapq,os
 src,stops_js=sys.argv[1],sys.argv[2]
-BBOX=(130.55,31.0,131.0,31.5)        # 錦江町・南大隅町・鹿屋のあたり
-SNAP=250                              # バス停から道までこれ以上離れていたら直線のまま（m）
-LINK=12                               # 別の線どうしの端がこれ以内ならつなぐ（m）
-TOL=6                                 # 間引きの許容（m）
+SNAP=250                              # バス停から道までこれ以上離れていたら直線（m）
+TOL=4                                 # 間引きの許容（m）
+NEAR=22                               # ほかの路線の線がこれ以内なら重なりとみなす（m）
+COST={'3m未満':1.8,'3m-5.5m未満':1.15}
+LA=math.cos(math.radians(31.26))
+xy=lambda p:(p[0]*111320*LA,p[1]*110540)
 def m(a,b):
-    la=math.radians((a[1]+b[1])/2);return math.hypot((a[0]-b[0])*111320*math.cos(la),(a[1]-b[1])*110540)
-d=json.load(open(src,encoding='utf-8'))
+    (ax,ay),(bx,by)=xy(a),xy(b);return math.hypot(ax-bx,ay-by)
+def proj(p,a,b):
+    (px,py),(ax,ay),(bx,by)=xy(p),xy(a),xy(b);dx,dy=bx-ax,by-ay;L2=dx*dx+dy*dy
+    t=0 if L2==0 else max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L2))
+    return math.hypot(px-ax-t*dx,py-ay-t*dy),t
 key=lambda p:(round(p[0],6),round(p[1],6))
+s=open(stops_js,encoding='utf-8').read()
+SP=json.loads(re.search(r'const STOP_POS=(\{.*?\});',s,re.S).group(1))
+courses=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'oonejime_courses.json'),encoding='utf-8'))
 adj={}
-def add(a,b):
+def add(a,b,c):
     if a==b:return
-    w=m(a,b);adj.setdefault(a,{})[b]=w;adj.setdefault(b,{})[a]=w
-for g in d['geom']:
-    for seg in g:
-        pts=[key(p) for p in seg]
-        if not any(BBOX[0]<x<BBOX[2] and BBOX[1]<y<BBOX[3] for x,y in pts):continue
-        for a,b in zip(pts,pts[1:]):add(a,b)
-# 近い点どうしをつなぐ（別々の線の継ぎ目）
-cell=lambda p:(int(p[0]/0.0002),int(p[1]/0.0002))
-grid={}
+    w=m(a,b)*c
+    if w<adj.setdefault(a,{}).get(b,(1e18,))[0]:adj[a][b]=(w,c);adj.setdefault(b,{})[a]=(w,c)
+for f in json.load(open(src,encoding='utf-8')):
+    if f['t'] in ('徒歩道','石段','庭園路'):continue
+    pts=[key(p) for p in f['c']]
+    for a,b in zip(pts,pts[1:]):add(a,b,COST.get(f['w'],1.0))
+# タイルの境目のわずかなずれ（2m以内）をつなぐ
+cell=lambda p:(int(p[0]/3e-5),int(p[1]/3e-5));grid={}
 for p in adj:grid.setdefault(cell(p),[]).append(p)
 for p in list(adj):
     cx,cy=cell(p)
-    for dx in (-1,0,1):
-        for dy in (-1,0,1):
+    for dx in(-1,0,1):
+        for dy in(-1,0,1):
             for q in grid.get((cx+dx,cy+dy),[]):
-                if q!=p and q not in adj[p] and m(p,q)<=LINK:add(p,q)
-nodes=list(adj)
-def nearest(p):
-    best=None;bd=1e18
-    cx,cy=cell(p)
-    for r in range(0,8):
-        for dx in range(-r,r+1):
-            for dy in range(-r,r+1):
-                if max(abs(dx),abs(dy))!=r:continue
-                for q in grid.get((cx+dx,cy+dy),[]):
-                    dd=m(p,q)
-                    if dd<bd:bd,best=dd,q
-        if best and bd<r*0.0002*90000:break
-    return best,bd
-def dijkstra(s,t):
-    dist={s:0};prev={};h=[(0,s)]
+                if q!=p and q not in adj[p] and m(p,q)<=2:add(p,q,1.0)
+# バス停をいちばん近い道に載せる（細い道は少し遠く扱う）
+edges=[(a,b,c) for a in adj for b,(w,c) in adj[a].items() if a<b]
+snap={}
+for n in sorted({n for c in courses.values() for n in c}):
+    p=(SP[n][1],SP[n][0]);best=None
+    for a,b,c in edges:
+        if abs(a[0]-p[0])>.006 or abs(a[1]-p[1])>.006:continue
+        d,t=proj(p,a,b);v=d+(25 if c>1.5 else 0)
+        if best is None or v<best[0]:best=(v,d,t,a,b,c)
+    v,d,t,a,b,c=best
+    q=key((a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t));add(a,q,c);add(q,b,c);edges+=[(a,q,c),(q,b,c)]
+    snap[n]=(q,d)
+def route(s0,t0):
+    dist={s0:0};prev={};h=[(0,s0)]
     while h:
         dd,u=heapq.heappop(h)
-        if u==t:break
+        if u==t0:break
         if dd>dist[u]:continue
-        for v,w in adj[u].items():
+        for v,(w,_) in adj[u].items():
             nd=dd+w
-            if nd<dist.get(v,1e18):dist[v]=nd;prev[v]=u;heapq.heappush(h,(nd+0,v))
-    if t not in dist:return None,None
-    path=[t]
-    while path[-1]!=s:path.append(prev[path[-1]])
-    return path[::-1],dist[t]
-s=open(stops_js,encoding='utf-8').read()
-mm=re.search(r'const LINE_MULTI=(\{.*?\});',s,re.S);LM=json.loads(re.sub(r'([{,])\s*([A-Za-z_]\w*)\s*:',r'\1"\2":',mm.group(1),count=0) if not mm.group(1).startswith('{"') else mm.group(1))
-SP=json.loads(re.search(r'const STOP_POS=(\{.*?\});',s,re.S).group(1))
-name={tuple(v):k for k,v in SP.items()}
-out={};bad=[]
-for rid,paths in LM.items():
-    res=[]
-    for wps in paths:
-        line=[]
-        for a,b in zip(wps,wps[1:]):
-            A=(a[1],a[0]);B=(b[1],b[0])
-            na,da=nearest(A);nb,db=nearest(B);seg=None
-            if na and nb and da<=SNAP and db<=SNAP:
-                path,L=dijkstra(na,nb)
-                if path and L<=2.5*m(A,B)+300:seg=[A]+path+[B]
-            if seg is None:seg=[A,B];bad.append((name.get(tuple(a),a),name.get(tuple(b),b),round(m(A,B))))
-            if line and line[-1]==seg[0]:seg=seg[1:]
-            line+=seg
-        def dp(pts):
-            if len(pts)<3:return pts
-            a,b=pts[0],pts[-1];la=math.cos(math.radians(a[1]))
-            ax,ay,bx,by=a[0]*111320*la,a[1]*110540,b[0]*111320*la,b[1]*110540
-            def dist(p):
-                px,py=p[0]*111320*la,p[1]*110540;dx,dy=bx-ax,by-ay;L2=dx*dx+dy*dy
-                if L2==0:return math.hypot(px-ax,py-ay)
-                t=max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L2));return math.hypot(px-ax-t*dx,py-ay-t*dy)
-            i,md=max(((i,dist(p)) for i,p in enumerate(pts[1:-1],1)),key=lambda x:x[1])
-            if md<=TOL:return [a,b]
-            return dp(pts[:i+1])[:-1]+dp(pts[i:])
-        res.append([[round(y,5),round(x,5)] for x,y in dp(line)])
-    out[rid]=res
-new=s[:mm.start(1)]+json.dumps(out,ensure_ascii=False,separators=(',',':'))+s[mm.end(1):]
-open(stops_js,'w',encoding='utf-8').write(new)
-print('直線のまま残った区間',len(bad));[print(' ',x) for x in bad]
+            if nd<dist.get(v,1e18):dist[v]=nd;prev[v]=u;heapq.heappush(h,(nd,v))
+    if t0 not in dist:return None
+    path=[t0]
+    while path[-1]!=s0:path.append(prev[path[-1]])
+    return path[::-1]
+used={};bad=[];log=[]
+for cn,names in courses.items():
+    for A,B in zip(names,names[1:]):
+        path=route(snap[A][0],snap[B][0]) if max(snap[A][1],snap[B][1])<=SNAP else None
+        if not path:path=[key(SP[A][::-1]),key(SP[B][::-1])];bad.append((A,B))
+        L=sum(m(a,b) for a,b in zip(path,path[1:]));D=m(SP[A][::-1],SP[B][::-1])
+        nar=sum(m(a,b) for a,b in zip(path,path[1:]) if adj.get(a,{}).get(b,(0,1))[1]>1.5)
+        log.append((cn,A,B,round(D),round(L),round(nar)))
+        for a,b in zip(path,path[1:]):used.setdefault(a,set()).add(b);used.setdefault(b,set()).add(a)
+# ほかの路線との重なり
+other=[]
+LP=re.search(r'const LINE_PATHS=(\{.*?\});',s,re.S);LP=json.loads(re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:',r'\1"\2":',LP.group(1)))
+for rid,pts in LP.items():
+    if rid!='oonejime':other+=[((a[1],a[0]),(b[1],b[0])) for a,b in zip(pts,pts[1:])]
+og={}
+G=0.002
+for a,b in other:
+    n=max(1,int(m(a,b)/100))
+    for i in range(n+1):
+        x=a[0]+(b[0]-a[0])*i/n;y=a[1]+(b[1]-a[1])*i/n;og.setdefault((int(x/G),int(y/G)),set()).add((a,b))
+def over(a,b):
+    p=((a[0]+b[0])/2,(a[1]+b[1])/2);cx,cy=int(p[0]/G),int(p[1]/G)
+    (ax,ay),(bx,by)=xy(a),xy(b);h1=math.atan2(by-ay,bx-ax)
+    for dx in(-1,0,1):
+        for dy in(-1,0,1):
+            for c,d in og.get((cx+dx,cy+dy),()):
+                if proj(p,c,d)[0]<=NEAR:
+                    (cx0,cy0),(dx0,dy0)=xy(c),xy(d);h2=math.atan2(dy0-cy0,dx0-cx0)
+                    if abs(math.sin(h1-h2))<.6:return True
+    return False
+ov={}
+for a in used:
+    for b in used[a]:
+        if a<b:ov[(a,b)]=over(a,b)
+fl=lambda a,b:ov[(a,b) if a<b else (b,a)]
+# 枝分かれ・重なりの変わり目で切って、1本ずつの線にする
+def isnode(p):return len(used[p])!=2 or len({fl(p,q) for q in used[p]})!=1
+def chains():
+    seen=set();E=lambda a,b:(a,b) if a<b else (b,a);out=[]
+    starts=[p for p in used if isnode(p)]+list(used)
+    for p in starts:
+        for q in list(used[p]):
+            if E(p,q) in seen:continue
+            c=[p,q];seen.add(E(p,q))
+            while not isnode(c[-1]):
+                nx=[r for r in used[c[-1]] if r!=c[-2]][0]
+                if E(c[-1],nx) in seen:break
+                seen.add(E(c[-1],nx));c.append(nx)
+            out.append((fl(p,q),c))
+    return out
+ch=chains()
+# 80m に満たない短い切れはしは、となりの種類に合わせる（ちらつきを防ぐ）
+for _ in range(4):
+    n=0
+    for f,c in ch:
+        if sum(m(a,b) for a,b in zip(c,c[1:]))>=80:continue
+        ends=[fl(e,q) for e,prevp in((c[0],c[1]),(c[-1],c[-2])) for q in used[e] if q!=prevp]
+        if ends and all(x!=f for x in ends):
+            n+=1
+            for a,b in zip(c,c[1:]):ov[(a,b) if a<b else (b,a)]=not f
+    if not n:break
+    ch=chains()
+def dp(pts):
+    if len(pts)<3:return pts
+    i,md=max(((i,proj(p,pts[0],pts[-1])[0]) for i,p in enumerate(pts[1:-1],1)),key=lambda x:x[1])
+    if md<=TOL:return [pts[0],pts[-1]]
+    return dp(pts[:i+1])[:-1]+dp(pts[i:])
+res={False:[],True:[]}
+for f,c in ch:res[f].append([[round(y,5),round(x,5)] for x,y in dp(c)])
+J=lambda v:json.dumps(v,separators=(',',':'))
+new='const LINE_MULTI={oonejime:'+J(res[False])+'};\nconst LINE_MULTI_OVER={oonejime:'+J(res[True])+'};\nLINE_PATHS.oonejime=[...LINE_MULTI.oonejime,...LINE_MULTI_OVER.oonejime].flat();'
+s,n=re.subn(r'const LINE_MULTI=.*?LINE_PATHS\.oonejime=[^\n]*',lambda _:new,s,flags=re.S);assert n==1
+open(stops_js,'w',encoding='utf-8').write(s)
+print('直線のまま残った区間',len(bad),bad)
+print('道から離れているバス停（15m超）',[(k,round(v[1])) for k,v in snap.items() if v[1]>15])
+print('コース 区間 直線m 道のりm うち3m未満m');[print(' ',*x) for x in log]
+print('線の数',len(res[False]),len(res[True]),'点',sum(map(len,res[False]+res[True])))

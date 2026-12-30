@@ -286,7 +286,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
     <p>運賃は大人・現金の普通運賃。コミュニティバスは無料です。確認日はすべて2026年です。</p>
     </details>
     <details class="fd"><summary>地図のデータ</summary>
-    <p>バス停の位置と路線の道すじは、国土数値情報（国土交通省：バス停留所 令和4年度、バスルート 平成23年度、高速道路時系列 令和7年度）を加工した目安です。点線は、直行バスのフェリー（垂水港〜鴨池港）と、空港バスの大隅縦貫道（道のデータがない区間）です。空港バスの一般道経由の便（1日1往復）は別の道を通ります。背景：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（国土地理院）</p>
+    <p>バス停の位置と路線の道すじは、国土数値情報（国土交通省：バス停留所 令和4年度、バスルート 平成23年度、高速道路時系列 令和7年度）を加工した目安です。大根占地区コミュニティバスの道すじは、国土地理院の道路中心線（ベクトルタイル提供実験）でバス停どうしを結んだ目安で、実際に通る道と違うところがあるかもしれません。点線は、直行バスのフェリー（垂水港〜鴨池港）と、空港バスの大隅縦貫道（道のデータがない区間）です。空港バスの一般道経由の便（1日1往復）は別の道を通ります。背景：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（国土地理院）</p>
     </details>
     <h4>遅れ・運休を確かめる</h4>
     <p><a href="https://www.iwasaki-corp.com/kagoshima_kotsu/" target="_blank" rel="noopener">鹿児島交通のお知らせ</a>／垂水フェリーの運航状況：垂水営業所 <a href="tel:0994320001">0994-32-0001</a></p>
@@ -307,7 +307,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v55';
+const APP_VER='v56';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -779,10 +779,12 @@ DRAW_ORDER.forEach(id=>{
   });
   lines[id]=pieces;
 });
-// 道すじのデータがない路線（大根占地区コミュニティバス）：コースごとに、バス停を順につないだ点線（v54〜）
-if(typeof LINE_MULTI!=='undefined')Object.entries(LINE_MULTI).forEach(([id,segs])=>{const r=ROUTES.find(x=>x.id===id);if(!r)return;const pieces=[];
-  segs.forEach(pts=>{pieces.push({l:L.polyline(pts,{color:'#fff',weight:8,opacity:.9,interactive:false,dashArray:'2 9'}).addTo(map),casing:true});
-    pieces.push({l:L.polyline(pts,{color:r.color,weight:5,opacity:1,interactive:false,dashArray:'2 9'}).addTo(map)})});
+// 大根占地区コミュニティバス：コースが枝分かれするので、道に沿った線を何本かに分けて描く（v56〜、地理院の道路中心線）
+// LINE_MULTI＝この路線だけの道（実線）、LINE_MULTI_OVER＝ほかの路線と重なる道（破線で上に重ねる）
+if(typeof LINE_MULTI!=='undefined')Object.keys(LINE_MULTI).forEach(id=>{const r=ROUTES.find(x=>x.id===id);if(!r)return;const pieces=[];
+  LINE_MULTI[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:'#fff',weight:10,opacity:.9,interactive:false}).addTo(map),casing:true}));
+  LINE_MULTI[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:r.color,weight:6,opacity:1,interactive:false,lineCap:'round'}).addTo(map)}));
+  LINE_MULTI_OVER[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:r.color,weight:6,opacity:1,interactive:false,dashArray:'10 10',lineCap:'butt'}).addTo(map)}));
   lines[id]=pieces});
 // バス停（時刻表に載っているバス停だけ）
 // 名前の出し方：MAJOR はいつも、MID は少し拡大したら、そのほかはさらに拡大したら出す（重なりを防ぐ）
@@ -808,15 +810,16 @@ function setFocus(id){
   const fb=document.getElementById('focusbar');
   document.querySelectorAll('#chips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===id));
   if(!id){fb.hidden=true;styleMap();return}
-  const r=ROUTES.find(x=>x.id===id),multi=typeof LINE_MULTI!=='undefined'&&LINE_MULTI[id];focusLines=[];
+  const r=ROUTES.find(x=>x.id===id),multi=typeof LINE_MULTI!=='undefined'&&LINE_MULTI[id]&&[...LINE_MULTI[id],...LINE_MULTI_OVER[id]];focusLines=[];
   (multi||[LINE_PATHS[id]]).forEach(pts=>{
   // 選んだ路線は、ほかの路線と重なる区間も破線にせず、1本の太い線で上に重ねる（フェリーなどは点線のまま）
   const runs=[];let cur=null;
-  for(let i=0;i<pts.length-1;i++){const f=multi||FERRY.has(segKey(pts[i],pts[i+1]));if(!cur||cur.f!==f){cur={f,pts:[pts[i]]};runs.push(cur)}cur.pts.push(pts[i+1])}
+  for(let i=0;i<pts.length-1;i++){const f=!multi&&FERRY.has(segKey(pts[i],pts[i+1]));if(!cur||cur.f!==f){cur={f,pts:[pts[i]]};runs.push(cur)}cur.pts.push(pts[i+1])}
   runs.forEach(run=>{const d=run.f?'2 10':null;
     focusLines.push({l:L.polyline(run.pts,{color:'#fff',weight:12,opacity:1,interactive:false,dashArray:d}).addTo(map),casing:true});
     focusLines.push({l:L.polyline(run.pts,{color:r.color,weight:8,opacity:1,interactive:false,dashArray:d,lineCap:'round'}).addTo(map)})});
   });
+  if(multi)focusLines.forEach(p=>{if(!p.casing)p.l.bringToFront()}); // 枝分かれの継ぎ目に白いふちが重ならないように、色の線を全部上へ
   Object.values(markers).forEach(m=>{if((ROUTES_AT[m.getTooltip().getContent()]||new Set()).has(id))m.bringToFront()});
   if(selRing)selRing.bringToFront();
   const n=ALL.filter(s=>(ROUTES_AT[s]||new Set()).has(id)).length;
@@ -872,7 +875,7 @@ function selectStop(s,{fly=false}={}){
 // 路線のボタン（押すと、その路線全体が見えるように地図を合わせる）
 {const box=document.getElementById('chips');
   ROUTES.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.color);
-    b.innerHTML=`<i class="${DOTTED.has(r.id)||(typeof LINE_MULTI!=='undefined'&&LINE_MULTI[r.id])?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
+    b.innerHTML=`<i class="${DOTTED.has(r.id)?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
     // もう一度押すと、全部の路線の表示に戻る
     b.onclick=()=>{if(focusRoute===r.id){setFocus(null);return}
       setFocus(r.id);map.fitBounds(L.latLngBounds(LINE_PATHS[r.id]),fitPad());route=r.id;store.set('route',route);render()};

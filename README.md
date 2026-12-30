@@ -28,6 +28,7 @@
 
 **ダイヤ改定のときは `data/timetable.js` だけを直す。** 直し方はファイルの先頭に書いてある。
 路線の道すじは、国土数値情報（バスルート）の道路の線でバス停どうしをつないだ目安（tools/route_lines.py、直行バスは tools/route_extra.py、空港バスは tools/route_airport_exp.py で国土数値情報（高速道路時系列 N06-25）の高速道路の線を使う。大隅縦貫道はデータがないため点線の目安＝GUESS_SEGS）。直行バスの垂水港〜鴨池港はフェリーなので点線（FERRY_SEGS）。
+大根占地区コミュニティバスは、国土地理院の道路中心線（ベクトルタイル提供実験 experimental_rdcl）でつないだ目安（tools/fetch_rdcl.py で取り、tools/route_multi.py で作る。コースは tools/oonejime_courses.json）。
 
 ## 守ること
 
