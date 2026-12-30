@@ -198,6 +198,14 @@ th:first-child,td:first-child{position:sticky;left:0;background:var(--panel);tex
 thead th{font-size:11.5px;color:var(--muted);font-weight:400;line-height:1.3}
 td.pass{color:var(--muted);font-size:11px}
 th.me,td.me{background:var(--soft)}
+.csel{display:flex;gap:6px;margin:10px 0 4px}
+.csel button{flex:1;min-width:0;min-height:50px;font:inherit;font-size:17px;font-weight:700;line-height:1.15;padding:5px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);cursor:pointer}
+.csel button small{display:block;font-size:11px;font-weight:400}
+.csel button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+table.ctab{width:100%;font-size:16px}
+table.ctab th,table.ctab td{padding:9px 8px;white-space:normal}
+table.ctab th:first-child{width:46%}
+table.ctab thead th{font-size:13px}
 .legend{font-size:12.5px;color:var(--muted);margin:6px 2px}
 footer{margin-top:24px;font-size:12.5px;color:var(--muted);line-height:1.75}
 footer a{color:var(--accent)}
@@ -307,7 +315,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v56';
+const APP_VER='v57';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -380,6 +388,21 @@ const routeHol=(r,ctx)=>{const sp=special(r.id,ctx.date);if(sp&&sp.type==='holid
 // since・until：その便を使う期間（'YYYY-MM-DD'。ダイヤ改定の切り替え用。日付がないときは今日で判断）
 const ymd=n=>n.y*10000+n.m*100+n.d,ymdS=x=>+x.replace(/-/g,'');
 const satOnly=n=>n.wd===6&&!isHolDay(n);
+// 曜日ごとにコースが変わる路線（大根占コミュニティ）の時刻表：曜日を選んで1コースずつ見せる（v57〜）
+// はじめに開くコース：選んだバス停を通るコース（今日のコースが通るなら今日）。通らなければ今日、土日は月曜
+let courseSel=null;
+function courseTable(R,me){
+  const wd=jstNow().wd,td=Object.keys(DOW).find(k=>DOW[k]===wd);
+  const of=k=>R.trips.filter(t=>t.days===k),has=k=>of(k).some(t=>R.dirs[t.dir].stops.includes(me)),ks=R.courses.map(c=>c.k);
+  const k=courseSel&&courseSel.me===me?courseSel.k:ks.includes(td)&&has(td)?td:ks.find(has)||(ks.includes(td)?td:ks[0]);
+  let a='<div class="csel" role="group" aria-label="コース">'+R.courses.map(c=>`<button type="button" data-c="${c.k}" aria-pressed="${c.k===k}">${c.l}${c.k===td?'<small>今日</small>':''}</button>`).join('')+'</div>';
+  a+=`<p class="legend">${k==='wd5'?'月〜金の毎日、1日1便（11:30に役場前に戻ります）':R.courses.find(c=>c.k===k).l+'曜日だけ運行、朝と午後に1便ずつ'}</p>`;
+  [...new Set(of(k).map(t=>t.dir))].forEach(dk=>{const D=R.dirs[dk],ts=of(k).filter(t=>t.dir===dk);
+    a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table class="ctab"><thead><tr><th>停留所</th>${ts.map(t=>`<th>${t.sb==='on'?'春・夏・冬休み中':t.sb==='off'?'ふだん':'時刻'}</th>`).join('')}</tr></thead><tbody>`;
+    D.stops.forEach((s,i)=>{const c=s===me?'me':'';a+=`<tr><th class="${c}">${esc(s)}</th>${ts.map(t=>`<td class="${c}">${t.times[i]}</td>`).join('')}</tr>`});
+    a+='</tbody></table></div>';
+    if(ts.some(t=>t.sb))a+='<p class="legend">「春・夏・冬休み中」は、学校が長い休みの間の時刻です（30分遅くなります）。</p>'});
+  return a}
 // 学校の長期休み中か（data/special.js の SCHOOL_BREAKS。v54〜）
 const inBreak=n=>typeof SCHOOL_BREAKS!=='undefined'&&SCHOOL_BREAKS.some(b=>{const k=ymd(n);return k>=ymdS(b.from)&&k<=ymdS(b.to)});
 const DOW={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
@@ -701,7 +724,8 @@ function render(){
   let a='<div class="rsel" role="group" aria-label="路線">'+ROUTES.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===route}">${esc(r.short)}</button>`).join('')+'</div>';
   a+=`<h3>${esc(R.name)}</h3>`;if(R.note)a+=`<p class="rnote">${esc(R.note)}</p>`;
   if(R.partial)a+=`<p class="legend">主なバス停だけを載せています。途中のバス停の時刻は、下の出典の時刻表で確かめてください。</p>`;
-  Object.entries(R.dirs).forEach(([dk,D])=>{
+  if(R.courses)a+=courseTable(R,me);
+  else Object.entries(R.dirs).forEach(([dk,D])=>{
     const tk=ymd(jstNow()),ts=R.trips.filter(t=>t.dir===dk&&!(t.since&&tk<ymdS(t.since))&&!(t.until&&tk>ymdS(t.until))); // ダイヤ改定の前後で今日使う便だけ
     a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table><thead><tr><th>停留所</th>${ts.map((t,k)=>`<th>${k+1}便${DAYS_LBL[t.days]?'<br>'+DAYS_LBL[t.days]:''}${t.tags.length?'<br>'+t.tags.map(esc).join(' '):''}</th>`).join('')}</tr></thead><tbody>`;
     D.stops.forEach((s,i)=>{a+=`<tr><th class="${s===me?'me':''}">${esc(s)}</th>${ts.map(t=>{const v=t.times[i];
@@ -720,6 +744,7 @@ function render(){
     document.getElementById('gofrom').onclick=()=>document.getElementById('stopbtn').click();
     const g2=vg.querySelector('#goto2');if(g2)g2.onchange=()=>{if(g2.value)setTo(g2.value)}}
   const va=document.getElementById('v-all');va.innerHTML=a;
+  va.querySelectorAll('.csel button').forEach(b=>b.onclick=()=>{courseSel={me,k:b.dataset.c};render()});
   va.querySelectorAll('.rsel button').forEach(b=>b.onclick=()=>{route=b.dataset.r;store.set('route',route);render()});
   updateMap(me);
 }
