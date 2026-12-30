@@ -306,7 +306,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v53';
+const APP_VER='v54';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;
@@ -336,7 +336,7 @@ ROUTES.forEach(r=>r.trips.forEach(t=>{const st=r.dirs[t.dir].stops;t.at={};t.seq
   t.times.forEach((v,i)=>{if(v&&v!=='>'){t.at[st[i]]=v;t.seq.push(st[i])}});
   t.last=t.seq[t.seq.length-1];t.tags=t.tags||[]}));
 const ROUTES_AT={};ROUTES.forEach(r=>Object.values(r.dirs).forEach(d=>d.stops.forEach(s=>{(ROUTES_AT[s]=ROUTES_AT[s]||new Set()).add(r.id)})));
-const STOP_GROUPS=[['田代地区コミュニティバスのバス停',TASHIRO],['路線バス・直行バスのバス停',[...new Set([...KAIGAN,...CHUO,...DIRECT])].filter(s=>!TASHIRO.includes(s))],['鹿屋〜鹿児島空港線のバス停',AIRPORT_A.filter(s=>![...KAIGAN,...CHUO,...DIRECT].includes(s))]];
+const STOP_GROUPS=[['田代地区コミュニティバスのバス停',TASHIRO],['路線バス・直行バスのバス停',[...new Set([...KAIGAN,...CHUO,...DIRECT])].filter(s=>!TASHIRO.includes(s))],['大根占地区コミュニティバスのバス停',[...new Set(Object.values(ROUTES.find(r=>r.id==='oonejime').dirs).flatMap(d=>d.stops))].filter(s=>![...TASHIRO,...KAIGAN,...CHUO].includes(s))],['鹿屋〜鹿児島空港線のバス停',AIRPORT_A.filter(s=>![...KAIGAN,...CHUO,...DIRECT].includes(s))]];
 const ALL=STOP_GROUPS.flatMap(g=>g[1]);
 
 // ---- 今日の日付と、平日か土日祝か（日本時間・祝日は計算で判定） ----
@@ -379,13 +379,19 @@ const routeHol=(r,ctx)=>{const sp=special(r.id,ctx.date);if(sp&&sp.type==='holid
 // since・until：その便を使う期間（'YYYY-MM-DD'。ダイヤ改定の切り替え用。日付がないときは今日で判断）
 const ymd=n=>n.y*10000+n.m*100+n.d,ymdS=x=>+x.replace(/-/g,'');
 const satOnly=n=>n.wd===6&&!isHolDay(n);
+// 学校の長期休み中か（data/special.js の SCHOOL_BREAKS。v54〜）
+const inBreak=n=>typeof SCHOOL_BREAKS!=='undefined'&&SCHOOL_BREAKS.some(b=>{const k=ymd(n);return k>=ymdS(b.from)&&k<=ymdS(b.to)});
+const DOW={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6};
 function runs(t,hol,n){
   const k=ymd(n||jstNow());if(t.since&&k<ymdS(t.since))return false;if(t.until&&k>ymdS(t.until))return false;
+  if(t.sb){const b=inBreak(n||jstNow());if(t.sb==='on'?!b:b)return false} // 学校の長期休み中だけの便／ふだんだけの便
+  if(t.days in DOW&&t.days!=='sat')return n?n.wd===DOW[t.days]:!hol; // 曜日ごとの便（祝日も運行）。日付がないときは「平日」で出す
+  if(t.days==='wd5')return n?n.wd>=1&&n.wd<=5:!hol;
   switch(t.days){case 'weekday':return !hol;case 'holiday':return hol;
     case 'sat':return hol&&(!n||satOnly(n));case 'sunhol':return hol&&(!n||!satOnly(n));
     case 'notsunhol':return !hol||!n||satOnly(n);default:return true}
 }
-const DAYS_LBL={weekday:'土日祝運休',holiday:'土日祝のみ',sat:'土曜のみ',sunhol:'日曜・祝日のみ',notsunhol:'日曜・祝日運休'};
+const DAYS_LBL={mon:'月曜のみ',tue:'火曜のみ',wed:'水曜のみ',thu:'木曜のみ',fri:'金曜のみ',wd5:'月〜金（祝日も運行）',weekday:'土日祝運休',holiday:'土日祝のみ',sat:'土曜のみ',sunhol:'日曜・祝日のみ',notsunhol:'日曜・祝日運休'};
 const left=n=>n<60?'あと'+n+'分':'あと'+Math.floor(n/60)+'時間'+(n%60)+'分';
 const WD='日月火水木金土';
 
@@ -429,11 +435,12 @@ const yenTxt=v=>v===0?'無料':v==null?'':v.toLocaleString('ja-JP')+'円';
 const fareTo=(r,t,a,b)=>{const y=yenTxt(fareYen(r,t,a,b));return y?'・'+y:''};
 
 // 同じ方面（例：鹿屋方面の海岸線と中央線）は1つにまとめ、時刻順に並べる
+// 1つの路線に同じ名前の向きが複数ある（大根占コミュニティの曜日コース）ときも、路線・運休は1回だけ数える
 function mergedDeps(me,ctx){
   const g=new Map();
   departures(me,ctx).forEach(({r,D,today,off})=>{
     if(!g.has(D.name))g.set(D.name,{name:D.name,routes:[],today:[],off:[]});
-    const x=g.get(D.name);x.routes.push(r);if(off)x.off.push({r,off});today.forEach(it=>x.today.push({...it,r,D}));
+    const x=g.get(D.name);if(!x.routes.includes(r))x.routes.push(r);if(off&&!x.off.some(o=>o.r===r))x.off.push({r,off});today.forEach(it=>x.today.push({...it,r,D}));
   });
   return [...g.values()].map(x=>(x.today.sort((a,b)=>mins(a.t.at[me])-mins(b.t.at[me])),x));
 }
@@ -771,11 +778,16 @@ DRAW_ORDER.forEach(id=>{
   });
   lines[id]=pieces;
 });
+// 道すじのデータがない路線（大根占地区コミュニティバス）：コースごとに、バス停を順につないだ点線（v54〜）
+if(typeof LINE_MULTI!=='undefined')Object.entries(LINE_MULTI).forEach(([id,segs])=>{const r=ROUTES.find(x=>x.id===id);if(!r)return;const pieces=[];
+  segs.forEach(pts=>{pieces.push({l:L.polyline(pts,{color:'#fff',weight:8,opacity:.9,interactive:false,dashArray:'2 9'}).addTo(map),casing:true});
+    pieces.push({l:L.polyline(pts,{color:r.color,weight:5,opacity:1,interactive:false,dashArray:'2 9'}).addTo(map)})});
+  lines[id]=pieces});
 // バス停（時刻表に載っているバス停だけ）
 // 名前の出し方：MAJOR はいつも、MID は少し拡大したら、そのほかはさらに拡大したら出す（重なりを防ぐ）
 const MAJOR=new Set(['内之牧','花瀬橋','田代麓','大根占','根占','神川','鹿屋','吾平','垂水港','鹿児島中央駅','鹿児島空港']);
 const LEFT_LABEL=new Set(['ネッピー館','根占港','鹿児島中央駅']); // 名前を左側に出すバス停
-const MID=new Set(['花ノ木','南大隅高校前','ネッピー館','坂元','真戸原','壱崎','名主','市役所前','金生町（山形屋）','新田','上原','大浜','片野坂','霧島市役所前']);
+const MID=new Set(['役場前','医師会立病院前','花ノ木','南大隅高校前','ネッピー館','坂元','真戸原','壱崎','名主','市役所前','金生町（山形屋）','新田','上原','大浜','片野坂','霧島市役所前']);
 const markers={};
 ALL.forEach(s=>{
   const p=STOP_POS[s];if(!p)return;
@@ -795,13 +807,15 @@ function setFocus(id){
   const fb=document.getElementById('focusbar');
   document.querySelectorAll('#chips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===id));
   if(!id){fb.hidden=true;styleMap();return}
-  const r=ROUTES.find(x=>x.id===id),pts=LINE_PATHS[id];focusLines=[];
+  const r=ROUTES.find(x=>x.id===id),multi=typeof LINE_MULTI!=='undefined'&&LINE_MULTI[id];focusLines=[];
+  (multi||[LINE_PATHS[id]]).forEach(pts=>{
   // 選んだ路線は、ほかの路線と重なる区間も破線にせず、1本の太い線で上に重ねる（フェリーなどは点線のまま）
   const runs=[];let cur=null;
-  for(let i=0;i<pts.length-1;i++){const f=FERRY.has(segKey(pts[i],pts[i+1]));if(!cur||cur.f!==f){cur={f,pts:[pts[i]]};runs.push(cur)}cur.pts.push(pts[i+1])}
+  for(let i=0;i<pts.length-1;i++){const f=multi||FERRY.has(segKey(pts[i],pts[i+1]));if(!cur||cur.f!==f){cur={f,pts:[pts[i]]};runs.push(cur)}cur.pts.push(pts[i+1])}
   runs.forEach(run=>{const d=run.f?'2 10':null;
     focusLines.push({l:L.polyline(run.pts,{color:'#fff',weight:12,opacity:1,interactive:false,dashArray:d}).addTo(map),casing:true});
     focusLines.push({l:L.polyline(run.pts,{color:r.color,weight:8,opacity:1,interactive:false,dashArray:d,lineCap:'round'}).addTo(map)})});
+  });
   Object.values(markers).forEach(m=>{if((ROUTES_AT[m.getTooltip().getContent()]||new Set()).has(id))m.bringToFront()});
   if(selRing)selRing.bringToFront();
   const n=ALL.filter(s=>(ROUTES_AT[s]||new Set()).has(id)).length;
@@ -857,7 +871,7 @@ function selectStop(s,{fly=false}={}){
 // 路線のボタン（押すと、その路線全体が見えるように地図を合わせる）
 {const box=document.getElementById('chips');
   ROUTES.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.color);
-    b.innerHTML=`<i class="${DOTTED.has(r.id)?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
+    b.innerHTML=`<i class="${DOTTED.has(r.id)||(typeof LINE_MULTI!=='undefined'&&LINE_MULTI[r.id])?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
     // もう一度押すと、全部の路線の表示に戻る
     b.onclick=()=>{if(focusRoute===r.id){setFocus(null);return}
       setFocus(r.id);map.fitBounds(L.latLngBounds(LINE_PATHS[r.id]),fitPad());route=r.id;store.set('route',route);render()};

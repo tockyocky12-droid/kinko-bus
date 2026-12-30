@@ -60,7 +60,7 @@ with sync_playwright() as p:
     check(pg.locator('#unoff').count()==0 and '試作中の非公式' in pg.inner_text('footer'), '上部の帯なし・非公式の注意は下部に表示')
     check(any('/xyz/pale/' in u for u in log), '淡色地図を読む')
     n_lines = pg.evaluate('Object.keys(lines).length')
-    check(n_lines == 5, f'5路線の線を描く（{n_lines}）')
+    check(n_lines == 6, f'6路線の線を描く（{n_lines}）')
     n_mk = pg.evaluate('Object.keys(markers).length'); n_all = pg.evaluate('ALL.length')
     check(n_mk == n_all, f'時刻表のバス停すべてに印がある（{n_mk}/{n_all}）')
     check(pg.evaluate("ALL.filter(s=>!STOP_POS[s])") == [], 'すべてのバス停に位置がある')
@@ -203,6 +203,18 @@ with sync_playwright() as p:
     check('6:54' in s2 and '8:30' not in s2, 'R9.1.4：1月9日（土）は土曜ダイヤ')
     check('8:30' in s3 and '6:54' not in s3 and '13:00' in s3, 'R9.1.4：1月10日（日）は日祝ダイヤ（8:30・13:00）')
     check('15:35' in s4, 'R9.1.4：平日にも 15:35 発')
+    # 大根占地区コミュニティバス（v54）
+    c_, p_, e8 = at((2027, 1, 11, 7, 0), '段神社前')   # 成人の日（祝日の月曜）でも走る
+    t_ = p_.inner_text('#v-next'); c_.close()
+    check('8:30' in t_ and '大根占医院前行き' in t_ and '無料' in t_, '大根占コミュニティ：祝日の月曜も段神社前 8:30（大根占医院前行き・無料）')
+    c_, p_, e9 = at((2027, 1, 12, 10, 0), '役場前')    # 火曜：巡回 11:00 と 火曜コースの午後
+    t_ = p_.inner_text('#v-next'); c_.close()
+    check('11:00' in t_ and '13:16' in t_ and '桜原公民館前行き' in t_ and '段神社前行き' not in t_, '大根占コミュニティ：火曜の役場前は巡回 11:00 と火曜コース 13:16 だけ')
+    c_, p_, e10 = at((2027, 1, 13, 7, 0), '段神社前')  # 水曜：月曜コースのバス停は次の月曜
+    b_ = p_.inner_text('#nextbar'); c_.close()
+    check('1/18（月）の始発' in b_, '大根占コミュニティ：水曜の段神社前は次の月曜の始発')
+    e4x = e8 + e9 + e10
+    check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
     check('明日の始発' in bar and '7:05' in bar and bar.index('鹿屋方面') < bar.index('内之牧方面'), '夜：帯に明日の始発（土曜の鹿屋方面 7:05）が早い順に出る')
