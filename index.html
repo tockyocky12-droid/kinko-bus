@@ -308,7 +308,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v51';
+const APP_VER='v52';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;
@@ -376,7 +376,18 @@ function weekendAdj(n){
 }
 // その路線で土日祝の時刻を使う日か（ctx.date がないとき＝「平日」「土日祝」を押したときは、押したほう）
 const routeHol=(r,ctx)=>{const sp=special(r.id,ctx.date);if(sp&&sp.type==='holiday')return true;return ctx.date&&r.holRule==='weekendAdj'?weekendAdj(ctx.date):ctx.hol};
-const runs=(t,hol)=>!(hol&&t.days==='weekday')&&!(!hol&&t.days==='holiday');
+// 便が走るか。days：weekday＝平日のみ／holiday＝土日祝のみ／sat＝土曜のみ／sunhol＝日祝のみ／notsunhol＝平日と土曜（v52〜）
+// n（日付）がないとき＝「平日」「土日祝」を押したとき：土日祝なら土曜の便も日祝の便も出す
+// since・until：その便を使う期間（'YYYY-MM-DD'。ダイヤ改定の切り替え用。日付がないときは今日で判断）
+const ymd=n=>n.y*10000+n.m*100+n.d,ymdS=x=>+x.replace(/-/g,'');
+const satOnly=n=>n.wd===6&&!isHolDay(n);
+function runs(t,hol,n){
+  const k=ymd(n||jstNow());if(t.since&&k<ymdS(t.since))return false;if(t.until&&k>ymdS(t.until))return false;
+  switch(t.days){case 'weekday':return !hol;case 'holiday':return hol;
+    case 'sat':return hol&&(!n||satOnly(n));case 'sunhol':return hol&&(!n||!satOnly(n));
+    case 'notsunhol':return !hol||!n||satOnly(n);default:return true}
+}
+const DAYS_LBL={weekday:'土日祝運休',holiday:'土日祝のみ',sat:'土曜のみ',sunhol:'日曜・祝日のみ',notsunhol:'日曜・祝日運休'};
 const left=n=>n<60?'あと'+n+'分':'あと'+Math.floor(n/60)+'時間'+(n%60)+'分';
 const WD='日月火水木金土';
 
@@ -389,7 +400,7 @@ function departures(me,ctx){
     const list=r.trips.map((t,i)=>({t,key:ri+'-'+i})).filter(({t})=>t.dir===dk&&t.at[me]&&t.last!==me);
     if(!list.length)return; // 通過するだけ
     const sp=special(r.id,ctx.date),hol=routeHol(r,ctx);
-    out.push({r,dk,D,off:sp&&sp.type==='off'?sp:null,today:sp&&sp.type==='off'?[]:list.filter(({t})=>runs(t,hol)).sort((a,b)=>mins(a.t.at[me])-mins(b.t.at[me]))});
+    out.push({r,dk,D,off:sp&&sp.type==='off'?sp:null,today:sp&&sp.type==='off'?[]:list.filter(({t})=>runs(t,hol,ctx.date)).sort((a,b)=>mins(a.t.at[me])-mins(b.t.at[me]))});
   }));
   return out;
 }
@@ -448,7 +459,7 @@ let goLastMe=null,goTo=null;
 function runningTrips(ctx){
   const out=[];
   ROUTES.forEach(r=>{const sp=special(r.id,ctx.date);if(sp&&sp.type==='off')return;const hol=routeHol(r,ctx);
-    r.trips.forEach(t=>{if(runs(t,hol))out.push({r,t})})});
+    r.trips.forEach(t=>{if(runs(t,hol,ctx.date))out.push({r,t})})});
   return out;
 }
 // O から D へ。各案 = 乗る便の列 [{r,t,from,to,dep,arr}]
@@ -584,8 +595,7 @@ function drawFavs(){
 // 「今日」の表示では、その日に走る便だけを出しているので、曜日の印（土日祝運休など）は出さない
 function badges(t,isOpen){
   const b=[];
-  if(mode!=='auto'&&t.days==='weekday')b.push('<span class="b">土日祝運休</span>');
-  if(mode!=='auto'&&t.days==='holiday')b.push('<span class="b">土日祝のみ</span>');
+  if(mode!=='auto'&&DAYS_LBL[t.days])b.push(`<span class="b">${DAYS_LBL[t.days]}</span>`);
   t.tags.forEach(x=>b.push(`<span class="b">${esc(x)}</span>`));
   if(t.link)b.push(`<span class="b link">押すと垂水${t.dir==='a'?'へ':'から'}の乗り継ぎ時刻 ${isOpen?'▲':'▼'}</span>`);
   return b.length?`<div class="tags">${b.join('')}</div>`:'';
@@ -686,8 +696,8 @@ function render(){
   a+=`<h3>${esc(R.name)}</h3>`;if(R.note)a+=`<p class="rnote">${esc(R.note)}</p>`;
   if(R.partial)a+=`<p class="legend">主なバス停だけを載せています。途中のバス停の時刻は、下の出典の時刻表で確かめてください。</p>`;
   Object.entries(R.dirs).forEach(([dk,D])=>{
-    const ts=R.trips.filter(t=>t.dir===dk);
-    a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table><thead><tr><th>停留所</th>${ts.map((t,k)=>`<th>${k+1}便${t.days==='weekday'?'<br>土日祝運休':t.days==='holiday'?'<br>土日祝のみ':''}${t.tags.length?'<br>'+t.tags.map(esc).join(' '):''}</th>`).join('')}</tr></thead><tbody>`;
+    const tk=ymd(jstNow()),ts=R.trips.filter(t=>t.dir===dk&&!(t.since&&tk<ymdS(t.since))&&!(t.until&&tk>ymdS(t.until))); // ダイヤ改定の前後で今日使う便だけ
+    a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table><thead><tr><th>停留所</th>${ts.map((t,k)=>`<th>${k+1}便${DAYS_LBL[t.days]?'<br>'+DAYS_LBL[t.days]:''}${t.tags.length?'<br>'+t.tags.map(esc).join(' '):''}</th>`).join('')}</tr></thead><tbody>`;
     D.stops.forEach((s,i)=>{a+=`<tr><th class="${s===me?'me':''}">${esc(s)}</th>${ts.map(t=>{const v=t.times[i];
       return `<td class="${v==='>'?'pass':''}${s===me?' me':''}">${v==='>'?'通過':v||'―'}</td>`}).join('')}</tr>`});
     a+='</tbody></table></div>';

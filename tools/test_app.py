@@ -195,6 +195,19 @@ with sync_playwright() as p:
         p_.clock.install(time=_D.datetime(*when, tzinfo=JST))
         p_.goto(URL); p_.wait_for_timeout(800); p_.select_option('#stop', stop); p_.wait_for_timeout(300)
         return c, p_, e_
+    # R9.1.4 改定（v52）：海岸線は 1/3 まで旧ダイヤ、1/4 から土曜と日祝が分かれる
+    def first_kanoya(when):
+        c_, p_, _ = at(when, '根占')
+        t_ = p_.inner_text('#v-next'); c_.close()
+        i_ = t_.find('鹿屋方面'); return t_[i_:i_+400]
+    s1 = first_kanoya((2027, 1, 3, 5, 0))    # 日曜（旧ダイヤ：土日祝は 6:54 から）
+    s2 = first_kanoya((2027, 1, 9, 5, 0))    # 土曜（新：6:54 から）
+    s3 = first_kanoya((2027, 1, 10, 5, 0))   # 日曜（新：8:30 と 13:00 だけ）
+    s4 = first_kanoya((2027, 1, 5, 15, 0))   # 平日 15時（新：15:35 が平日にも）
+    check('6:54' in s1 and '8:30' not in s1, 'R9.1.4：1月3日（日）までは旧ダイヤ')
+    check('6:54' in s2 and '8:30' not in s2, 'R9.1.4：1月9日（土）は土曜ダイヤ')
+    check('8:30' in s3 and '6:54' not in s3 and '13:00' in s3, 'R9.1.4：1月10日（日）は日祝ダイヤ（8:30・13:00）')
+    check('15:35' in s4, 'R9.1.4：平日にも 15:35 発')
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
     check('明日の始発' in bar and '7:05' in bar and bar.index('鹿屋方面') < bar.index('内之牧方面'), '夜：帯に明日の始発（土曜の鹿屋方面 7:05）が早い順に出る')
