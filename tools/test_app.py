@@ -93,6 +93,7 @@ with sync_playwright() as p:
     # 根占〜佐多間は v53 で外した（町長の意見）
     opts = pg.eval_on_selector_all('#stop option', 'os=>os.map(o=>o.value)')
     check('石蔵' not in opts and '大浜' not in opts and not pg.evaluate("ROUTES.some(r=>r.id==='sata')"), '根占〜佐多間は載せない（v53）')
+    check(pg.get_attribute('#srcpdf','href').endswith('/587/5090104jikoku.pdf') and pg.get_attribute('#oonpdf','href').endswith('/587/5080401oonejimekomyu.pdf') and pg.get_attribute('#srcpage','href').endswith('/bus/jikokuhyo.html'), '出典：R9.1.4 の時刻表・大根占コミュニティの時刻表・町のページへのリンク（v55）')
     check(pg.get_attribute('#farepdf2','href').endswith('/b895630b63fe5da84e4bf8ef833be21b.pdf') and pg.get_attribute('#farepdf','href').endswith('/ac0da9f0815db155627cef3ed948a0e8.pdf'), '運賃表のリンク（海岸線・中央線）')
     # 大根占：詳しい画面は鹿屋方面が上
     pg.select_option('#stop', '大根占'); pg.wait_for_timeout(300)

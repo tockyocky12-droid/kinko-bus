@@ -8,8 +8,12 @@
 //   '' ＝ その便は走らない区間、'>' ＝ 通過（停まらない）
 //  days：'weekday' ＝ 土日祝運休、'holiday' ＝ 土日祝のみ運行、書かない ＝ 毎日
 //  tags：経由などの注記、link：鹿屋での垂水方面との乗り継ぎ
-const TIMETABLE_INFO={revised:'令和9年1月4日改定',checked:'2026年11月18日',
-  url:'https://www.town.kinko.lg.jp/documents/587/202610jikokuhyou.pdf'};
+const TIMETABLE_INFO={revised:'令和9年1月4日改定',checked:'2026年12月30日',
+  url:'https://www.town.kinko.lg.jp/documents/587/5090104jikoku.pdf', // 令和9年1月4日から（v52 で反映）
+  urlOld:'https://www.town.kinko.lg.jp/documents/587/202610jikokuhyou.pdf', // 令和8年10月1日から（1月3日まで）
+  page:'https://www.town.kinko.lg.jp/seisaku-h/kurashi/kotsu/bus/jikokuhyo.html'}; // 町の「錦江町関連バス運行時刻表」のページ（年末年始のお知らせもここ）
+// 大根占地区コミュニティバス（v54〜）の出典
+const OONEJIME_INFO={revised:'令和8年4月',checked:'2026年12月30日',url:'https://www.town.kinko.lg.jp/documents/587/5080401oonejimekomyu.pdf'};
 
 const TASHIRO=['内之牧','新田','中尾入口','大原小前','鵜戸野','川前','花瀬橋','猪鹿倉','原沢','上原','平石','田代中','田代麓','花ノ木','大根占','南大隅高校前'];
 const KAIGAN=['根占','ネッピー館','根占港','南大隅高校前','大根占','神川','坂元','工業高校前','市役所前','鹿屋']; // 工業高校前は鹿屋工業経由の便だけ

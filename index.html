@@ -276,7 +276,8 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
     <details class="fd"><summary>時刻・運賃の出典（資料と確認日）</summary>
     <table class="src">
       <tr><th>路線など</th><th>資料（改正日）</th><th>確認日</th></tr>
-      <tr><td>コミュニティバス・海岸線・中央線</td><td><a id="srcpdf" target="_blank" rel="noopener">錦江町 関連バスの運行時刻表</a>（<span id="srcrev"></span>）</td><td id="srcchk"></td></tr>
+      <tr><td>田代コミュニティ・海岸線・中央線</td><td><a id="srcpdf" target="_blank" rel="noopener">錦江町 関連バスの運行時刻表</a>（<span id="srcrev"></span>）。<a id="srcpage" target="_blank" rel="noopener">町のページ</a></td><td id="srcchk"></td></tr>
+      <tr><td>大根占コミュニティ</td><td><a id="oonpdf" target="_blank" rel="noopener">錦江町 大根占地区コミュニティバス時刻表</a>（令和8年4月）</td><td>12月30日</td></tr>
       <tr><td>工業高校前の時刻</td><td>鹿児島交通 海岸線・中央線の時刻表（2026年10月1日）</td><td>11月20日</td></tr>
       <tr><td>海岸線・中央線の運賃</td><td>鹿児島交通 運賃表（<a id="farepdf" target="_blank" rel="noopener">海岸線</a>・<a id="farepdf2" target="_blank" rel="noopener">中央線</a>）</td><td id="farechk"></td></tr>
       <tr><td>空港バス</td><td><a id="airpdf" target="_blank" rel="noopener">鹿児島交通 鹿屋～空港線</a>（令和8年4月1日）</td><td>11月20日</td></tr>
@@ -306,10 +307,10 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v54';
+const APP_VER='v55';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
-document.getElementById('srcpdf').href=TIMETABLE_INFO.url;
+document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
 document.getElementById('srcrev').textContent=TIMETABLE_INFO.revised;
 document.getElementById('srcchk').textContent=TIMETABLE_INFO.checked.replace(/^\d+年/,'');
 document.getElementById('airpdf').href=AIRPORT_INFO.url;document.getElementById('dirpdf').href=DIRECT_INFO.url;
