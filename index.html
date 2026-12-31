@@ -333,7 +333,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v65';
+const APP_VER='v66';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -955,13 +955,15 @@ const DOT_R=z=>z<=10?3.5:z<=11?4.5:z<=12?5:6;
 function styleMap(){
   const z=map.getZoom(),w0=LINE_W(z),r=DOT_R(z);
   const thin=new Set(ROUTES.filter(r=>r.courses).map(r=>r.id)); // 曜日ごとの路線は、毎日走る路線と見分けられるよう細く
-  const run={};ROUTES.filter(r=>r.courses).forEach(r=>{const k=courseToday(r);run[r.id]=p=>[...p.days].some(c=>dayOn(k,r.courses[c-1].k))}); // 見る日に走らないコースは、最初の地図でも薄く（v65）
+  // 見る日にどのコースも停まらないバス停（ほかの路線も通らないもの）は、印と名前も薄く小さく（v66）。選んでいるバス停は薄くしない
+  const quiet=s=>s!==sel.value&&[...(ROUTES_AT[s]||[])].every(id=>dayStops[id]&&!dayStops[id].has(s)),dayStops={};
+  const run={};ROUTES.filter(r=>r.courses).forEach(r=>{const k=courseToday(r);dayStops[r.id]=new Set(r.trips.filter(t=>dayOn(k,t.days)).flatMap(t=>r.dirs[t.dir].stops));run[r.id]=p=>[...p.days].some(c=>dayOn(k,r.courses[c-1].k))}); // 見る日に走らないコースは、最初の地図でも薄く（v65）
   for(const [id,ps] of Object.entries(lines)){const w=(onRoutes.has(id)?w0+1.5:w0)*(thin.has(id)?.6:1),dim=focusRoute&&focusRoute!==id;
     ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:focusRoute===id&&thin.has(id)?0:dim?(p.casing?.3:.22):run[id]&&!run[id](p)?(p.casing?0:.35):(p.casing?.9:1)}))}
   if(focusLines)focusLines.forEach(p=>p.l.setStyle({weight:p.off?w0:p.casing?w0+6:w0+3}));
-  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&focusStops&&!focusStops.has(s);
-    m.setStyle({radius:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.5:1,fillOpacity:dim?.4:off?.7:1});
-    const el=m.getTooltip()&&m.getTooltip().getElement();if(el)el.classList.toggle('dim',!!dim)}
+  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&s!==sel.value&&(focusRoute?focusStops&&!focusStops.has(s):quiet(s));
+    m.setStyle({radius:off?r*.75:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.35:1,fillOpacity:dim?.4:off?.6:1});
+    const el=m.getTooltip()&&m.getTooltip().getElement();if(el)el.classList.toggle('dim',!!(dim||off))}
   if(selRing)selRing.setRadius(z<=10?9:z<=12?13:15);
 }
 function updateMap(me){

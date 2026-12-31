@@ -289,6 +289,8 @@ with sync_playwright() as p:
     p_.fill('#pickday', '2027-01-06'); g2 = p_.evaluate(ST); p_.fill('#pickday', '2027-01-09'); g3 = p_.evaluate('focusDay'); q3 = p_.inner_text('#focusbar') + p_.inner_text('.cday')
     p_.fill('#pickday', '2027-01-06'); p_.click('#focusbar > button')
     op = p_.evaluate("(()=>{const f=d=>lines.oonejime.filter(p=>!p.casing&&p.days===d).map(p=>p.l.options.opacity);return [Math.min(...f('3')),Math.max(...f('1'))]})()")
+    ms = p_.evaluate("['段神社前','笹原公民館前','役場前','大根占'].map(s=>markers[s].options.opacity)")   # 1/6（水）
+    check(ms[0] < .5 and ms[1:] == [1, 1, 1], f'その日に停まらないバス停の印も薄い（{ms}）（v66）')
     p_.click('.seg button[data-mode="auto"]'); q4 = p_.inner_text('.cday'); c_.close()
     check(g1 == ['tue', 'tue'] and '1/5（火）は「池田」に停まりません' in q1 and g2 == ['wed', 'wed'] and g3 is None and q3.count('1/9（土）は運休') == 2 and '今日は運休' in q4, f'日付を選ぶと、大根占コミュニティの地図と時刻表もその日になる（{g1}{g2}{g3}）（v65）')
     check(op[0] == 1 and op[1] < .5, f'最初の地図でも、その日に走らないコースは薄い（{op}）（v65）')
