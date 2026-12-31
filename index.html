@@ -93,7 +93,7 @@ label.sel{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .sh-list .x .rtag{font-size:10.5px;padding:0 4px}
 select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;border:2px solid var(--accent);border-radius:10px;background:var(--panel);color:var(--fg)}
 .day{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px}
-.day .today{font-weight:700}
+.day .today{font-weight:700}.day .today.other{color:var(--warn-fg);background:var(--warn-bg);border-radius:6px;padding:2px 6px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
 .seg button{font-size:15px;min-height:44px;border:0;background:transparent;color:var(--fg);padding:6px 14px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
@@ -333,7 +333,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v64';
+const APP_VER='v65';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -411,8 +411,8 @@ const satOnly=n=>n.wd===6&&!isHolDay(n);
 let courseSel=null;
 // そのコース（k＝mon〜fri・wd5）が次に走る日と便（me があれば、そのバス停に停まる便）。今日の便が残っていれば今日（v62〜）
 const tmin=x=>{const [h,m]=x.split(':');return +h*60+ +m};
-function nextRun(R,k,me){
-  const now=jstNow();
+function nextRun(R,k,me,from){ // from：この日から探す（日付を選んだとき）
+  const now=from?{...from,min:0}:jstNow();
   for(let i=0;i<=21;i++){const n=i?addDays(now,i):now,sp=special(R.id,n);if(sp&&sp.type==='off')continue;
     const ts=R.trips.filter(t=>t.days===k&&runs(t,isHoliday(n),n)).map(t=>{const D=R.dirs[t.dir],j=me?D.stops.indexOf(me):D.stops.length-1;return j<0?null:{t,D,tm:t.times[j],end:j===D.stops.length-1}}).filter(x=>x&&x.tm);
     if(ts.length&&(i||ts.some(x=>tmin(x.tm)>=now.min)))return {n,i,ts}}
@@ -420,37 +420,38 @@ function nextRun(R,k,me){
 // 便を時刻順に：2つの便がどちらも停まる最初のバス停の時刻で比べる
 const isT=x=>!!x&&x!=='>';
 const byTime=(a,b)=>{const i=a.times.findIndex((x,j)=>isT(x)&&isT(b.times[j]));return i>=0?tmin(a.times[i])-tmin(b.times[i]):tmin(a.times.find(isT))-tmin(b.times.find(isT))};
-const mdw=x=>x.i===0?'今日':`${x.n.m}/${x.n.d}（${WD[x.n.wd]}）`;
+const mdw=x=>x.i===0&&mode==='auto'?'今日':`${x.n.m}/${x.n.d}（${WD[x.n.wd]}）`;
 // 「次のバス」で、曜日ごとのコースが今日は走らないときの文（v63）
 function courseNone(R,me,name,n,dn){
   const ds=R.courses.filter(c=>R.trips.some(t=>{const D=R.dirs[t.dir],i=D.stops.indexOf(me);return t.days===c.k&&D.name===name&&i>=0&&i<D.stops.length-1}));
   const dt=ds.length>=5||ds.some(c=>c.k==='wd5')?'月〜金の毎日':ds.map(c=>c.l+'曜日').join('・');
   return `${dn==='今日'?`今日（${WD[n.wd]}）`:dn}は走りません。走るのは${dt}です（祝日も運行）。`}
 // 選んだバス停に、どの曜日に何時に来るかの一言と、今日が運休かどうか
-function courseSummary(R,me){
-  const now=jstNow(),sp=special(R.id,now),serves=k=>R.trips.some(t=>t.days===k&&R.dirs[t.dir].stops.includes(me));
+function courseSummary(R,me,now,live,dn){ // now＝見る日
+  const sp=special(R.id,now),serves=k=>R.trips.some(t=>t.days===k&&R.dirs[t.dir].stops.includes(me));
   const ds=R.courses.filter(c=>c.k!=='wd5'&&serves(c.k)),jun=serves('wd5');
   let a='<div class="cday">';
-  if(sp&&sp.type==='off')a+=`<span class="off">今日は運休です（${esc(sp.why)}）</span>`;
-  else if(now.wd===0||now.wd===6)a+=`<span class="off">今日は${WD[now.wd]}曜日なので運休です</span>`;
-  const line=k=>{const x=nextRun(R,k,me);return x?`<br>次は ${mdw(x)}：`+x.ts.map(o=>`${o.t.days==='wd5'?'巡回バス':tmin(o.tm)<720?'朝':'午後'} <b>${o.tm}</b>${o.end?' 着':''}`).join('、'):''};
+  if(sp&&sp.type==='off')a+=`<span class="off">${dn}は運休です（${esc(sp.why)}）</span>`;
+  else if(now.wd===0||now.wd===6)a+=`<span class="off">${live?`今日は${WD[now.wd]}曜日なので`:dn+'は'}運休です</span>`;
+  else if((ds.length||jun)&&!jun&&!ds.some(c=>DOW[c.k]===now.wd))a+=`<span class="off">${dn}は「${esc(me)}」に停まりません</span>`;
+  const line=k=>{const x=nextRun(R,k,me,live?null:now);return x?`<br>${live?'次は ':''}${mdw(x)}：`+x.ts.map(o=>`${o.t.days==='wd5'?'巡回バス':tmin(o.tm)<720?'朝':'午後'} <b>${o.tm}</b>${o.end?' 着':''}`).join('、'):''};
   if(!ds.length&&!jun)a+=`「${esc(me)}」には停まりません`;
   else if(!ds.length)a+=`「${esc(me)}」に停まるのは <b>月〜金の毎日</b>（巡回バスだけ）${line('wd5')}`;
   else if(ds.length===5)a+=`「${esc(me)}」には <b>月〜金の毎日</b> 停まります。時刻は曜日で変わります`;
   else a+=`「${esc(me)}」に停まるのは <b>${ds.map(c=>c.l+'曜日').join('・')}</b>${ds.length===1?'だけ':''}${ds.map(c=>line(c.k)).join('')}`;
   return a+'</div>'}
-function courseTable(R,me){
-  const wd=jstNow().wd,td=Object.keys(DOW).find(k=>DOW[k]===wd);
+function courseTable(R,me,vd,live,dn){
+  const wd=vd.wd,td=Object.keys(DOW).find(k=>DOW[k]===wd);
   const of=k=>R.trips.filter(t=>t.days===k),has=k=>of(k).some(t=>R.dirs[t.dir].stops.includes(me)),ks=R.courses.map(c=>c.k);
-  const k=courseSel&&courseSel.me===me?courseSel.k:ks.includes(td)&&has(td)?td:ks.find(has)||(ks.includes(td)?td:ks[0]);
-  const nx=nextRun(R,k);
-  let a=courseSummary(R,me)+'<div class="csel" role="group" aria-label="コース">'+R.courses.map(c=>`<button type="button" data-c="${c.k}" aria-pressed="${c.k===k}">${c.l}${c.k===td?'<small>今日</small>':''}</button>`).join('')+'</div>';
+  const k=courseSel&&courseSel.me===me?courseSel.k:ks.includes(td)&&(has(td)||!live)?td:ks.find(has)||(ks.includes(td)?td:ks[0]);
+  const nx=nextRun(R,k,null,live?null:vd);
+  let a=courseSummary(R,me,vd,live,dn)+'<div class="csel" role="group" aria-label="コース">'+R.courses.map(c=>`<button type="button" data-c="${c.k}" aria-pressed="${c.k===k}">${c.l}${c.k===td?`<small>${dayMark(vd)}</small>`:''}</button>`).join('')+'</div>';
   a+=`<p class="legend">${k==='wd5'?'月〜金の毎日、1日1便（11:30に役場前に戻ります）':R.courses.find(c=>c.k===k).l+'曜日だけ運行、朝と午後に1便ずつ'}</p>`;
   [...new Set(of(k).map(t=>t.dir))].forEach(dk=>{const D=R.dirs[dk],ts=of(k).filter(t=>t.dir===dk),use=t=>!nx||nx.ts.some(o=>o.t===t);
-    a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table class="ctab"><thead><tr><th>停留所</th>${ts.map(t=>`<th>${t.sb==='on'?'春・夏・冬休み中':t.sb==='off'?'ふだん':'時刻'}${t.sb&&nx&&use(t)?`<small>次 ${mdw(nx)}</small>`:''}</th>`).join('')}</tr></thead><tbody>`;
+    a+=`<h3>▶ ${esc(D.name)}</h3><div class="tblwrap"><table class="ctab"><thead><tr><th>停留所</th>${ts.map(t=>`<th>${t.sb==='on'?'春・夏・冬休み中':t.sb==='off'?'ふだん':'時刻'}${t.sb&&nx&&use(t)?`<small>${live?'次 ':''}${mdw(nx)}</small>`:''}</th>`).join('')}</tr></thead><tbody>`;
     D.stops.forEach((s,i)=>{const c=s===me?'me':'';a+=`<tr><th class="${c}">${esc(s)}</th>${ts.map(t=>`<td class="${c}${use(t)?'':' alt'}">${t.times[i]}</td>`).join('')}</tr>`});
     a+='</tbody></table></div>';
-    if(ts.some(t=>t.sb))a+='<p class="legend">「春・夏・冬休み中」は、学校が長い休みの間の時刻です（30分遅くなります）。濃い方が、次に走る日の時刻です。</p>'});
+    if(ts.some(t=>t.sb))a+='<p class="legend">「春・夏・冬休み中」は、学校が長い休みの間の時刻です（30分遅くなります）。濃い方が、上に書いた日の時刻です。</p>'});
   return a}
 // 学校の長期休み中か（data/special.js の SCHOOL_BREAKS。v54〜）
 const inBreak=n=>typeof SCHOOL_BREAKS!=='undefined'&&SCHOOL_BREAKS.some(b=>{const k=ymd(n);return k>=ymdS(b.from)&&k<=ymdS(b.to)});
@@ -662,13 +663,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close
 const DAY_MAX=60; // 日付は60日先まで（その先はダイヤが変わるかもしれない）
 const pickEl=document.getElementById('pickday'),iso=n=>`${n.y}-${String(n.m).padStart(2,'0')}-${String(n.d).padStart(2,'0')}`;
 let pickDay=null;
+// 見る日の呼び方（今日・1/5（火））と、曜日ボタンに付ける短い印
+const dayName=vd=>mode==='auto'?'今日':`${vd.m}/${vd.d}（${WD[vd.wd]}）`,dayMark=vd=>mode==='auto'?'今日':mode==='tomorrow'?'明日':`${vd.m}/${vd.d}`;
+// 見る日を変えたら、大根占コミュニティのコース（地図・時刻表）もその日に合わせる（v65）
+function dayChanged(){courseSel=null;render();if(focusRoute)setFocus(focusRoute)}
 const viewDate=now=>mode==='tomorrow'?addDays(now,1):mode==='date'&&pickDay?pickDay:now;
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const now=jstNow();mode=b.dataset.mode;
   if(mode==='date'){pickEl.min=iso(now);pickEl.max=iso(addDays(now,DAY_MAX));if(!pickDay||ymd(pickDay)<ymd(now))pickDay=addDays(now,2);pickEl.value=iso(pickDay)}
-  render();if(mode==='date'){try{pickEl.showPicker()}catch(e){pickEl.focus()}}});
+  dayChanged();if(mode==='date'){try{pickEl.showPicker()}catch(e){pickEl.focus()}}});
 pickEl.onchange=()=>{const v=pickEl.value;if(!v)return;const [y,m,d]=v.split('-').map(Number),n=addDays({y,m,d},0),now=jstNow();
   if(ymd(n)<ymd(now)||ymd(n)>ymd(addDays(now,DAY_MAX))){toast(`今日から${DAY_MAX}日先までの日を選んでください`);pickEl.value=iso(pickDay);return}
-  pickDay=n;mode='date';render()};
+  pickDay=n;mode='date';dayChanged()};
 const tabs={next:document.getElementById('tab-next'),go:document.getElementById('tab-go'),all:document.getElementById('tab-all')};
 Object.entries(tabs).forEach(([k,b])=>b.onclick=()=>{tab=k;render()});
 // よく使うバス停（最大3つ。端末に保存）。押すとそのバス停に切り替わる
@@ -738,10 +743,10 @@ nbar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nbar.oncl
 
 function render(){
   renderBar();
-  const now=jstNow(),live=mode==='auto',vd=viewDate(now),hol=isHoliday(vd),ctx={hol,date:vd},dn=live?'今日':`${vd.m}/${vd.d}（${WD[vd.wd]}）`; // vd＝見る日
+  const now=jstNow(),live=mode==='auto',vd=viewDate(now),hol=isHoliday(vd),ctx={hol,date:vd},dn=dayName(vd); // vd＝見る日
   drawFavs();
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-  document.getElementById('daylbl').textContent=`${mode==='tomorrow'?'明日 ':''}${vd.m}月${vd.d}日（${WD[vd.wd]}）${hol?'土日祝':'平日'}の時刻`;pickEl.hidden=mode!=='date';
+  document.getElementById('daylbl').textContent=`${mode==='tomorrow'?'明日 ':''}${vd.m}月${vd.d}日（${WD[vd.wd]}）${hol?'土日祝':'平日'}の時刻`;pickEl.hidden=mode!=='date';document.getElementById('daylbl').classList.toggle('other',!live);
   for(const [k,b] of Object.entries(tabs)){b.setAttribute('aria-selected',k===tab);document.getElementById('v-'+k).hidden=k!==tab}
   const me=sel.value;
   let h='';
@@ -790,7 +795,7 @@ function render(){
   a+=`<h3>${esc(R.name)}</h3>`;if(R.note)a+=`<p class="rnote">${esc(R.note)}</p>`;
   if(R.partial)a+=`<p class="legend">主なバス停だけを載せています。途中のバス停の時刻は、下の出典の時刻表で確かめてください。</p>`;
   {const sp=special(R.id,vd);if(!R.courses&&sp&&sp.type==='off')a+=`<div class="cday"><span class="off">${dn}は運休です（${esc(sp.why)}）</span></div>`}
-  if(R.courses)a+=courseTable(R,me);
+  if(R.courses)a+=courseTable(R,me,vd,live,dn);
   else Object.entries(R.dirs).forEach(([dk,D])=>{
     const tk=ymd(vd),all=R.trips.filter(t=>t.dir===dk&&!(t.since&&tk<ymdS(t.since))&&!(t.until&&tk>ymdS(t.until))).sort(byTime), // ダイヤ改定の前後で今日使う便だけを、時刻順に
       sp=special(R.id,vd),rt=t=>!(sp&&sp.type==='off')&&runs(t,routeHol(R,ctx),vd),mix=all.some(rt)&&!all.every(rt);
@@ -884,6 +889,7 @@ if(typeof LINE_MULTI!=='undefined')Object.keys(LINE_MULTI).forEach(id=>{const r=
   LINE_MULTI[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:'#fff',weight:10,opacity:.9,interactive:false}).addTo(map),casing:true}));
   LINE_MULTI[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:r.color,weight:6,opacity:1,interactive:false,lineCap:'round'}).addTo(map)}));
   LINE_MULTI_OVER[id].forEach(pts=>pieces.push({l:L.polyline(pts,{color:r.color,weight:6,opacity:1,interactive:false,dashArray:'10 10',lineCap:'butt'}).addTo(map)}));
+  const nm=LINE_MULTI[id].length;pieces.forEach((p,i)=>{p.days=LINE_MULTI_DAYS[id][i<nm?i:i-nm]}); // 線ごとの、通るコース
   lines[id]=pieces});
 // バス停（時刻表に載っているバス停だけ）
 // 名前の出し方：MAJOR はいつも、MID は少し拡大したら、そのほかはさらに拡大したら出す（重なりを防ぐ）
@@ -906,7 +912,7 @@ let focusRoute=null,focusLines=null;
 // 曜日ごとにコースが変わる路線（大根占コミュニティ）は、選んだ曜日に走るコースだけを濃く、ほかの曜日は薄く（v61〜）
 // focusDay：'mon'〜'fri'（その曜日のコースと巡回バス）・'wd5'（巡回バスだけ）・null（土日・運休の日。全部薄く）
 let focusDay=null;
-const courseToday=r=>{const n=jstNow(),sp=special(r.id,n);return sp&&sp.type==='off'?null:(r.courses.find(c=>DOW[c.k]===n.wd)||{}).k||null};
+const courseToday=r=>{const n=viewDate(jstNow()),sp=special(r.id,n);return sp&&sp.type==='off'?null:(r.courses.find(c=>DOW[c.k]===n.wd)||{}).k||null};
 const dayOn=(day,k)=>!!day&&(k===day||k==='wd5');
 let focusStops=null; // 選んだ曜日に停まるバス停（null＝曜日で分けない）
 function setFocusDay(k){focusDay=k;setFocus(focusRoute,true)}
@@ -937,8 +943,8 @@ function setFocus(id,keepDay){
   fb.style.background=r.dark||r.color;fb.hidden=false;
   fb.innerHTML=`<span>${esc(r.name)}<small>この路線だけを濃く表示中（${r.partial?`主なバス停 ${n}か所。途中のバス停は省略`:r.freeStop?`バス停 ${n}か所。バス停以外でも乗り降りできます（フリー乗降）`:`バス停 ${n}か所`}）</small></span><button type="button" aria-label="全部の路線の表示に戻す">✕ 全路線</button>`;
   if(r.courses){const td=courseToday(r),c=r.courses.find(x=>x.k===focusDay);fb.classList.add('wd');
-    fb.querySelector('small').textContent=focusDay==='wd5'?'濃い線が巡回バス（月〜金の毎日）':c?`濃い線が${c.l}曜に走るコース（巡回バスも）`:'今日は運休です。曜日を押すとコースが出ます';
-    fb.insertAdjacentHTML('beforeend','<div class="fsel" role="group" aria-label="地図に出す曜日">'+r.courses.map(x=>`<button type="button" data-c="${x.k}" aria-pressed="${x.k===focusDay}">${x.l}${x.k===td?'<small>今日</small>':''}</button>`).join('')+'</div>');
+    fb.querySelector('small').textContent=focusDay==='wd5'?'濃い線が巡回バス（月〜金の毎日）':c?`濃い線が${c.l}曜に走るコース（巡回バスも）`:`${dayName(viewDate(jstNow()))}は運休です。曜日を押すとコースが出ます`;
+    fb.insertAdjacentHTML('beforeend','<div class="fsel" role="group" aria-label="地図に出す曜日">'+r.courses.map(x=>`<button type="button" data-c="${x.k}" aria-pressed="${x.k===focusDay}">${x.l}${x.k===td?`<small>${dayMark(viewDate(jstNow()))}</small>`:''}</button>`).join('')+'</div>');
     fb.querySelectorAll('.fsel button').forEach(b=>b.onclick=()=>{setFocusDay(b.dataset.c);courseSel={me:sel.value,k:b.dataset.c};render()})} // 時刻表のコースもそろえる
   fb.querySelector('button').onclick=()=>setFocus(null);
   styleMap();
@@ -949,8 +955,9 @@ const DOT_R=z=>z<=10?3.5:z<=11?4.5:z<=12?5:6;
 function styleMap(){
   const z=map.getZoom(),w0=LINE_W(z),r=DOT_R(z);
   const thin=new Set(ROUTES.filter(r=>r.courses).map(r=>r.id)); // 曜日ごとの路線は、毎日走る路線と見分けられるよう細く
+  const run={};ROUTES.filter(r=>r.courses).forEach(r=>{const k=courseToday(r);run[r.id]=p=>[...p.days].some(c=>dayOn(k,r.courses[c-1].k))}); // 見る日に走らないコースは、最初の地図でも薄く（v65）
   for(const [id,ps] of Object.entries(lines)){const w=(onRoutes.has(id)?w0+1.5:w0)*(thin.has(id)?.6:1),dim=focusRoute&&focusRoute!==id;
-    ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:focusRoute===id&&thin.has(id)?0:dim?(p.casing?.3:.22):(p.casing?.9:1)}))}
+    ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:focusRoute===id&&thin.has(id)?0:dim?(p.casing?.3:.22):run[id]&&!run[id](p)?(p.casing?0:.35):(p.casing?.9:1)}))}
   if(focusLines)focusLines.forEach(p=>p.l.setStyle({weight:p.off?w0:p.casing?w0+6:w0+3}));
   for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&focusStops&&!focusStops.has(s);
     m.setStyle({radius:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.5:1,fillOpacity:dim?.4:off?.7:1});
@@ -984,7 +991,7 @@ function showStopArea(s){
 }
 function selectStop(s,{fly=false}={}){
   if(focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute))setFocus(null);
-  sel.value=s;document.getElementById('stopname').textContent=s;store.set('stop',s);open=null;mode='auto';if(tab!=='go')tab='next';render();
+  sel.value=s;document.getElementById('stopname').textContent=s;store.set('stop',s);open=null;if(tab!=='go')tab='next';render();
   if(fly&&STOP_POS[s])map.setView(STOP_POS[s],Math.max(map.getZoom(),13));
 }
 

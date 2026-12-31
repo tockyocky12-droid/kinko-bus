@@ -282,6 +282,16 @@ with sync_playwright() as p:
     check(k1 == '大根占' and k2 != '大根占', f'操作中は、現在地が届いてもバス停を勝手に変えない（{k1}→{k2}）（v64）')
     small = p_.evaluate("[...document.querySelectorAll('.chip,.seg button,.rsel button,#bigtxt,.nb-tg')].filter(b=>b.offsetHeight<44&&b.offsetHeight>0).map(b=>b.textContent)")
     check(not small, f'おもなボタンの高さが44px以上（{small}）（v64）'); c_.close()
+    # v65：日付を選んだら、大根占コミュニティの地図・時刻表もその日のコースに
+    c_, p_, ee = at((2026, 12, 31, 18, 0), '池田'); errs63 += ee; p_.click('.chip[data-r=oonejime]'); p_.click('#tab-all')
+    ST = "[focusDay,document.querySelector('.csel [aria-pressed=true]').dataset.c]"
+    p_.click('.seg button[data-mode="date"]'); p_.fill('#pickday', '2027-01-05'); g1 = p_.evaluate(ST); q1 = p_.inner_text('.cday')
+    p_.fill('#pickday', '2027-01-06'); g2 = p_.evaluate(ST); p_.fill('#pickday', '2027-01-09'); g3 = p_.evaluate('focusDay'); q3 = p_.inner_text('#focusbar') + p_.inner_text('.cday')
+    p_.fill('#pickday', '2027-01-06'); p_.click('#focusbar > button')
+    op = p_.evaluate("(()=>{const f=d=>lines.oonejime.filter(p=>!p.casing&&p.days===d).map(p=>p.l.options.opacity);return [Math.min(...f('3')),Math.max(...f('1'))]})()")
+    p_.click('.seg button[data-mode="auto"]'); q4 = p_.inner_text('.cday'); c_.close()
+    check(g1 == ['tue', 'tue'] and '1/5（火）は「池田」に停まりません' in q1 and g2 == ['wed', 'wed'] and g3 is None and q3.count('1/9（土）は運休') == 2 and '今日は運休' in q4, f'日付を選ぶと、大根占コミュニティの地図と時刻表もその日になる（{g1}{g2}{g3}）（v65）')
+    check(op[0] == 1 and op[1] < .5, f'最初の地図でも、その日に走らないコースは薄い（{op}）（v65）')
     e4x = errs63 + e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16 + e17 + e18 + e19 + e20 + e21
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
