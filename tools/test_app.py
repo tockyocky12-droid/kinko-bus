@@ -232,7 +232,21 @@ with sync_playwright() as p:
     c_, p_, e15 = at((2027, 1, 16, 12, 0), 'にしきの里'); p_.click('.chip[data-r=oonejime]'); d5 = p_.evaluate(FD); t5 = p_.inner_text('#focusbar'); c_.close()   # 土曜
     c_, p_, e16 = at((2026, 12, 31, 12, 0), 'にしきの里'); p_.click('.chip[data-r=oonejime]'); d6 = p_.evaluate(FD); t6 = p_.inner_text('#focusbar'); c_.close()   # 運休の木曜
     check(d5[:2] == [None, 0] and d6[:2] == [None, 0] and '今日は運休' in t5 and '今日は運休' in t6, '大根占コミュニティ：土日と 12/31 は「今日は運休」で全部薄く（v61）')
-    e4x = e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16
+    def cd(when, stop):
+        c_, p_, e_ = at(when, stop); p_.click('#tab-all'); p_.click('.rsel button[data-r="oonejime"]')
+        return c_, p_, e_, p_.inner_text('.cday')
+    c_, p_, e17, u1 = cd((2026, 12, 31, 12, 0), '池田')
+    alt = p_.evaluate("[...document.querySelectorAll('#v-all table.ctab')].map(t=>[...t.querySelectorAll('tbody tr:first-child td')].map(x=>x.textContent+(x.classList.contains('alt')?'-':'+')))")
+    check('今日は運休' in u1 and '水曜日' in u1 and '1/6（水）' in u1 and alt[1] == ['13:00-', '13:30+'], f'時刻表の一言：池田は水曜日だけ、次は1/6、冬休みの列が濃い（{alt}）（v62）')
+    p_.click('.chip[data-r=oonejime]'); p_.click('.fsel button[data-c=tue]'); y1 = p_.get_attribute('.csel button[aria-pressed=true]', 'data-c')
+    p_.click('.csel button[data-c=fri]'); y2 = p_.evaluate('focusDay'); c_.close()
+    check(y1 == 'tue' and y2 == 'fri', '地図と時刻表の曜日がそろう（どちらを押しても）（v62）')
+    c_, p_, e18, u2 = cd((2027, 1, 2, 12, 0), '段神社前'); c_.close()
+    c_, p_, e19, u3 = cd((2027, 1, 7, 12, 0), '白井公民館前'); al3 = p_.evaluate("[...document.querySelectorAll('#v-all table.ctab')][1].querySelector('td.alt').textContent"); c_.close()
+    c_, p_, e20, u4 = cd((2027, 1, 18, 12, 0), '木場バス停'); c_.close()
+    c_, p_, e21, u5 = cd((2027, 1, 18, 12, 0), '役場前'); c_.close()
+    check('土曜日なので運休' in u2 and '1/4（月）' in u2 and '1/8（金）' in u3 and al3 == '13:30' and '巡回バス' in u4 and '1/19（火）' in u4 and '月〜金の毎日' in u5, f'時刻表の一言：土曜・冬休みの境目・巡回・毎日停まるバス停（v62）')
+    e4x = e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16 + e17 + e18 + e19 + e20 + e21
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
