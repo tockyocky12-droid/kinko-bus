@@ -32,7 +32,7 @@ header{display:flex;align-items:center;gap:8px;padding-block:calc(env(safe-area-
   padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
 header h1{font-size:17px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .town{font-size:12px;font-weight:400;color:var(--muted);margin-left:6px}
-.bigbtn{flex:none;font:inherit;font-size:14px;font-weight:700;padding:5px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer;white-space:nowrap}
+.bigbtn{flex:none;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer;white-space:nowrap}
 .bigbtn[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 /* 文字を大きく（地図の中は大きくしない：地図の操作がずれるため） */
 body.big main,body.big .sh-box{zoom:1.3}
@@ -48,7 +48,7 @@ body.big .sh-box{max-height:66vh}
 #locate svg{width:26px;height:26px}
 #locate.busy{opacity:.6}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 4px}
-.chip{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer}
 .chip i{display:inline-block;width:20px;height:6px;border-radius:3px}
 .chip[aria-pressed=true]{background:var(--rc);border-color:var(--rc);color:#fff;font-weight:700}
 .chip[aria-pressed=true] i{background:#fff!important}
@@ -95,7 +95,7 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .day{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:14px}
 .day .today{font-weight:700}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
-.seg button{font-size:13px;border:0;background:transparent;color:var(--fg);padding:6px 10px;cursor:pointer}
+.seg button{font-size:15px;min-height:44px;border:0;background:transparent;color:var(--fg);padding:6px 14px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 .tabs{display:flex;gap:6px;margin:12px 0 4px}
 .tabs button{flex:1;font-size:15px;font-weight:700;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);cursor:pointer}
@@ -115,7 +115,7 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .gosel-other.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .gosel-other{font:inherit;font-size:14px;padding:7px 10px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);max-width:100%}
 .it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--panel)}
-.it.past{opacity:.5}
+.it.past{color:var(--muted)}
 .it-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .it-h .tm{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .it-h .sum{font-size:13px;color:var(--muted)}
@@ -153,18 +153,23 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .nb-r i{align-self:stretch;border-radius:3px}
 .nb-d{font-size:13.5px;line-height:1.2;min-width:0}
 .nb-d div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nb-d .sub{font-size:11px;color:var(--muted)}
+.nb-d .sub{font-size:12px;color:var(--muted)}
 .nb-d .sub b{color:var(--fg);font-weight:700}
 .nb-d .lastone{font-size:11px;padding:0 4px}
 .nb-t{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.05}
 .nb-t b{font-size:19px;display:block}
-.nb-t span{font-size:11px;font-weight:700;color:var(--accent)}
+.nb-t span{font-size:13px;font-weight:700;color:var(--accent)}
 .nb-end{font-size:13px;color:var(--muted)}
 /* たたんだ帯（1行）とたたむ・広げるボタン */
 .nb-r.one{border-bottom:0;padding:4px 0 3px;grid-template-columns:6px minmax(0,1fr) auto auto}
 .nb-r.one .nb-d div:first-child{font-weight:700}
-.nb-tg{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap;cursor:pointer;align-self:center}
-.nb-h .nb-tg{padding:2px 9px}
+.nb-tg{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:6px 9px;white-space:nowrap;cursor:pointer;align-self:center}
+.leaflet-touch .leaflet-bar a,.leaflet-bar a{width:40px;height:40px;line-height:40px}
+.pastd{margin:8px 0}.pastd summary{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--muted);cursor:pointer}.pastd summary::before{content:'▶';margin-right:6px;font-size:11px}.pastd[open] summary::before{content:'▼'}
+#pickday{font:inherit;font-size:17px;min-height:44px;width:100%;margin-top:8px;padding:4px 10px;border:1.5px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--fg);color-scheme:light dark}
+#pickday[hidden]{display:none}
+.pastlb{font-size:12px;font-weight:700;margin-left:4px}
+.nb-h .nb-tg{min-height:44px;padding:2px 12px}
 .none{color:var(--muted);font-size:14px;padding:6px 2px}
 .none b{color:var(--fg)}
 .favs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -184,8 +189,8 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .trip .tags{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0 74px}
 .b{font-size:12px;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
 .b.link{color:var(--accent);border-color:var(--accent)}
-.trip.past{opacity:.5}
-.trip.past .tt{color:var(--past)}
+.trip.past{color:var(--muted)}
+.trip.past .tt{color:var(--muted)}
 .stops{margin:8px 0 2px;padding:0;list-style:none;border-left:3px solid var(--accent);font-size:14px}
 .stops li{display:flex;gap:10px;padding:2px 0 2px 10px}
 .stops li b{font-variant-numeric:tabular-nums;min-width:3em}
@@ -193,7 +198,7 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .stops li.pass{color:var(--muted);font-size:12.5px}
 .lnk{font-size:13px;margin:6px 0 2px;padding:6px 10px;border-radius:8px;background:var(--soft)}
 .rsel{display:flex;gap:6px;overflow-x:auto;margin:12px 0 4px;padding-bottom:4px}
-.rsel button{flex:none;font-size:13.5px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer}
+.rsel button{flex:none;font-size:14.5px;min-height:44px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer}
 .rsel button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 h3{font-size:15.5px;margin:16px 0 6px}
 .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
@@ -275,9 +280,10 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
     <select id="stop" class="sr" tabindex="-1" aria-hidden="true"></select>
     <div class="favs" id="favs" aria-label="よく使うバス停"></div>
     <div class="day"><span>表示：<span class="today" id="daylbl"></span></span>
-      <div class="seg" role="group" aria-label="ダイヤ">
-        <button data-mode="auto">今日</button><button data-mode="weekday">平日</button><button data-mode="holiday">土日祝</button>
+      <div class="seg" role="group" aria-label="見る日">
+        <button type="button" data-mode="auto">今日</button><button type="button" data-mode="tomorrow">明日</button><button type="button" data-mode="date">日付</button>
       </div>
+      <input type="date" id="pickday" aria-label="見たい日" hidden>
     </div>
   </div>
 
@@ -327,7 +333,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v63';
+const APP_VER='v64';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -393,10 +399,10 @@ function weekendAdj(n){
   for(const s of [-1,1]){let x=addDays(n,s);while(isHolDay(x)&&x.wd!==0&&x.wd!==6)x=addDays(x,s);if(x.wd===0||x.wd===6)return true}
   return false;
 }
-// その路線で土日祝の時刻を使う日か（ctx.date がないとき＝「平日」「土日祝」を押したときは、押したほう）
+// その路線で土日祝の時刻を使う日か
 const routeHol=(r,ctx)=>{const sp=special(r.id,ctx.date);if(sp&&sp.type==='holiday')return true;return ctx.date&&r.holRule==='weekendAdj'?weekendAdj(ctx.date):ctx.hol};
 // 便が走るか。days：weekday＝平日のみ／holiday＝土日祝のみ／sat＝土曜のみ／sunhol＝日祝のみ／notsunhol＝平日と土曜（v52〜）
-// n（日付）がないとき＝「平日」「土日祝」を押したとき：土日祝なら土曜の便も日祝の便も出す
+// n（日付）がないとき（帯に出す方面を調べるときだけ）：土日祝なら土曜の便も日祝の便も出す
 // since・until：その便を使う期間（'YYYY-MM-DD'。ダイヤ改定の切り替え用。日付がないときは今日で判断）
 const ymd=n=>n.y*10000+n.m*100+n.d,ymdS=x=>+x.replace(/-/g,'');
 const satOnly=n=>n.wd===6&&!isHolDay(n);
@@ -416,10 +422,10 @@ const isT=x=>!!x&&x!=='>';
 const byTime=(a,b)=>{const i=a.times.findIndex((x,j)=>isT(x)&&isT(b.times[j]));return i>=0?tmin(a.times[i])-tmin(b.times[i]):tmin(a.times.find(isT))-tmin(b.times.find(isT))};
 const mdw=x=>x.i===0?'今日':`${x.n.m}/${x.n.d}（${WD[x.n.wd]}）`;
 // 「次のバス」で、曜日ごとのコースが今日は走らないときの文（v63）
-function courseNone(R,me,name,now){
+function courseNone(R,me,name,n,dn){
   const ds=R.courses.filter(c=>R.trips.some(t=>{const D=R.dirs[t.dir],i=D.stops.indexOf(me);return t.days===c.k&&D.name===name&&i>=0&&i<D.stops.length-1}));
   const dt=ds.length>=5||ds.some(c=>c.k==='wd5')?'月〜金の毎日':ds.map(c=>c.l+'曜日').join('・');
-  return `${now?`今日（${WD[now.wd]}）は走りません。`:'土曜・日曜は走りません。'}走るのは${dt}です（祝日も運行）。`}
+  return `${dn==='今日'?`今日（${WD[n.wd]}）`:dn}は走りません。走るのは${dt}です（祝日も運行）。`}
 // 選んだバス停に、どの曜日に何時に来るかの一言と、今日が運休かどうか
 function courseSummary(R,me){
   const now=jstNow(),sp=special(R.id,now),serves=k=>R.trips.some(t=>t.days===k&&R.dirs[t.dir].stops.includes(me));
@@ -561,7 +567,7 @@ const hm=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
 const dur=n=>n<60?n+'分':Math.floor(n/60)+'時間'+String(n%60).padStart(2,'0')+'分';
 function planFare(p){let s=0,miss=[];p.forEach(l=>{const y=fareYen(l.r,l.t,l.from,l.to);if(y==null)miss.push(l.r.short);else s+=y});
   return miss.length?(s?yenTxt(s)+'＋'+miss.join('・')+'の運賃':miss.join('・')+'の運賃は未収録'):(s?yenTxt(s):'無料')}
-function renderGo(me,ctx,live,now){
+function renderGo(me,ctx,live,now,dn){
   // 乗るバス停が変わったら、行き先を決め直す（鹿児島空港・中央駅・鹿屋にいるときは錦江町方面＝帰り道、錦江町にいるときは前に選んだ行き先）
   if(me!==goLastMe||!goTo){const prev=goLastMe;goLastMe=me;goTo=farSide(me)?(goHome||(prev&&!farSide(prev)?prev:null)||favs.find(f=>!farSide(f))||'大根占'):goDest}
   const quick=[...favs,...(farSide(me)&&goTo&&!farSide(goTo)?[goTo]:[]),'鹿児島空港','鹿児島中央駅','鹿屋'].filter((x,i,a)=>x!==me&&a.indexOf(x)===i);
@@ -581,22 +587,25 @@ function renderGo(me,ctx,live,now){
   if(O===D)return h+`<div class="none">行き先を選んでください。</div>`;
   h+=`<div class="gosum" role="status"><b>${esc(O)}</b><span class="ar">→</span><b>${esc(D)}</b><span>の行き方</span></div>`;
   const L=plans(O,D,ctx);
-  if(!L.length){h+=`<div class="none">${live?'今日':(ctx.hol?'土日祝':'平日')}は、${esc(O)}から${esc(D)}へ乗り継ぎ2回までで行ける便がありません。</div>`;}
-  let shown=0;goPlans=L;goCtxLbl=live?`${now.m}/${now.d}（${WD[now.wd]}）`:(ctx.hol?'土日祝':'平日')+'の時刻で';
+  if(!L.length){h+=`<div class="none">${dn}は、${esc(O)}から${esc(D)}へ乗り継ぎ2回までで行ける便がありません。</div>`;}
+  let shown=0;goPlans=L;goCtxLbl=`${ctx.date.m}/${ctx.date.d}（${WD[ctx.date.wd]}）`;
+  const np=live?L.filter(x=>x.dep<now.min).length:0; // 過ぎた便はたたんで、次に乗れる便を先に見せる（v64）
+  if(np)h+=`<details class="pastd"${goPastOpen?' open':''}><summary>過ぎた便 ${np}件</summary>`;
   L.forEach(({p,dep,arr},k)=>{
-    const past=live&&dep<now.min;
+    const past=live&&dep<now.min;if(np&&k===np)h+='</details>';
     h+=`<div class="it${past?' past':''}"><div class="it-h"><span class="tm">${hm(dep)} → ${hm(arr)}着</span><span class="sum">${dur(arr-dep)}・${p.length>1?'乗り継ぎ'+(p.length-1)+'回':'乗り継ぎなし'}・${planFare(p)}</span>${live&&!past&&!shown++?`<span class="in">${left(dep-now.min)}</span>`:''}</div><ol>`;
     p.forEach((l,i)=>{if(i)h+=`<li class="xf">${esc(l.from)}で乗り継ぎ（${l.dep-p[i-1].arr}分）</li>`;
       h+=`<li>${rtag(l.r)} ${esc(l.from)} ${hm(l.dep)} → ${esc(l.to)} ${hm(l.arr)}</li>`});
     h+=`</ol><button type="button" class="sendbtn" data-k="${k}" aria-label="この行き方を送る（LINEなど）">この行き方を送る</button></div>`;
   });
-  if(live&&L.length&&!L.some(x=>x.dep>=now.min))h+=`<div class="none">今日の便は終わりました。「平日」「土日祝」を押すと、ほかの日の行き方が見られます。</div>`;
+  if(np===L.length&&np)h+='</details>';
+  if(live&&L.length&&!L.some(x=>x.dep>=now.min))h+=`<div class="none">今日の便は終わりました。上の「明日」を押すと、明日の行き方が見られます。</div>`;
   h+=OPS_LINK;
   h+=`<p class="gonote">乗り継ぎは2回まで、乗り継ぎの時間は5分以上で計算しています。直行バス以外で鹿屋から垂水港へ出てフェリーで渡る行き方は入っていません。運賃は大人・現金の普通運賃の合計の目安です。</p>`;
   return h;
 }
 // 「この行き方を送る」：LINEなどで家族に送れる文。スマホの共有画面がなければ文をコピーする
-let goPlans=[],goCtxLbl='';
+let goPlans=[],goCtxLbl='',goPastOpen=false;
 function planText({p,dep,arr}){
   const a=[`【きんこうバスナビ】${goCtxLbl}`,`${p[0].from} ${hm(dep)}発 → ${p[p.length-1].to} ${hm(arr)}着（${dur(arr-dep)}・${planFare(p)}）`];
   p.forEach((l,i)=>{if(i)a.push(`　${l.from}で乗り継ぎ（${l.dep-p[i-1].arr}分）`);a.push(`・${l.r.short}　${l.from} ${hm(l.dep)} → ${l.to} ${hm(l.arr)}`)});
@@ -613,7 +622,7 @@ async function sendPlan(k){
 const OPS_LINK='<p class="opslink">台風や事故のときの遅れ・運休 → <a href="https://www.iwasaki-corp.com/kagoshima_kotsu/" target="_blank" rel="noopener">鹿児島交通のお知らせ</a></p>';
 // まとめた方面の色（路線が2つ以上なら、色を縦に分ける）
 const stripe=rs=>rs.length<2?rs[0].color:'linear-gradient(to bottom,'+rs.map((r,i)=>`${r.color} ${i*100/rs.length}% ${(i+1)*100/rs.length}%`).join(',')+')';
-const rtag=r=>`<span class="rtag" style="background:${r.color}">${esc(r.short)}</span>`;
+const rtag=r=>`<span class="rtag" style="background:${r.dark||r.color}">${esc(r.short)}</span>`;
 
 // ---- 下の時刻の画面 ----
 const sel=document.getElementById('stop');
@@ -649,7 +658,17 @@ document.getElementById('stopbtn').onclick=openSheet;
 sheet.querySelector('.sh-x').onclick=closeSheet;
 sheet.onclick=e=>{if(e.target===sheet)closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()});
+// 見る日：今日・明日・日付（v64〜。前は「平日・土日祝」だったが、曜日や土曜・日祝で便が違うため、実際の日付で計算する）
+const DAY_MAX=60; // 日付は60日先まで（その先はダイヤが変わるかもしれない）
+const pickEl=document.getElementById('pickday'),iso=n=>`${n.y}-${String(n.m).padStart(2,'0')}-${String(n.d).padStart(2,'0')}`;
+let pickDay=null;
+const viewDate=now=>mode==='tomorrow'?addDays(now,1):mode==='date'&&pickDay?pickDay:now;
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const now=jstNow();mode=b.dataset.mode;
+  if(mode==='date'){pickEl.min=iso(now);pickEl.max=iso(addDays(now,DAY_MAX));if(!pickDay||ymd(pickDay)<ymd(now))pickDay=addDays(now,2);pickEl.value=iso(pickDay)}
+  render();if(mode==='date'){try{pickEl.showPicker()}catch(e){pickEl.focus()}}});
+pickEl.onchange=()=>{const v=pickEl.value;if(!v)return;const [y,m,d]=v.split('-').map(Number),n=addDays({y,m,d},0),now=jstNow();
+  if(ymd(n)<ymd(now)||ymd(n)>ymd(addDays(now,DAY_MAX))){toast(`今日から${DAY_MAX}日先までの日を選んでください`);pickEl.value=iso(pickDay);return}
+  pickDay=n;mode='date';render()};
 const tabs={next:document.getElementById('tab-next'),go:document.getElementById('tab-go'),all:document.getElementById('tab-all')};
 Object.entries(tabs).forEach(([k,b])=>b.onclick=()=>{tab=k;render()});
 // よく使うバス停（最大3つ。端末に保存）。押すとそのバス停に切り替わる
@@ -670,7 +689,6 @@ function drawFavs(){
 // 「今日」の表示では、その日に走る便だけを出しているので、曜日の印（土日祝運休など）は出さない
 function badges(t,isOpen){
   const b=[];
-  if(mode!=='auto'&&DAYS_LBL[t.days])b.push(`<span class="b">${DAYS_LBL[t.days]}</span>`);
   t.tags.forEach(x=>b.push(`<span class="b">${esc(x)}</span>`));
   if(t.link)b.push(`<span class="b link">押すと垂水${t.dir==='a'?'へ':'から'}の乗り継ぎ時刻 ${isOpen?'▲':'▼'}</span>`);
   return b.length?`<div class="tags">${b.join('')}</div>`:'';
@@ -720,25 +738,25 @@ nbar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nbar.oncl
 
 function render(){
   renderBar();
-  const now=jstNow(),hol=mode==='auto'?isHoliday(now):mode==='holiday',live=mode==='auto',ctx=live?{hol,date:now}:{hol};
+  const now=jstNow(),live=mode==='auto',vd=viewDate(now),hol=isHoliday(vd),ctx={hol,date:vd},dn=live?'今日':`${vd.m}/${vd.d}（${WD[vd.wd]}）`; // vd＝見る日
   drawFavs();
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-  document.getElementById('daylbl').textContent=live?`${now.m}月${now.d}日（${WD[now.wd]}）${hol?'土日祝':'平日'}の時刻`:(hol?'土日祝':'平日')+'の時刻';
+  document.getElementById('daylbl').textContent=`${mode==='tomorrow'?'明日 ':''}${vd.m}月${vd.d}日（${WD[vd.wd]}）${hol?'土日祝':'平日'}の時刻`;pickEl.hidden=mode!=='date';
   for(const [k,b] of Object.entries(tabs)){b.setAttribute('aria-selected',k===tab);document.getElementById('v-'+k).hidden=k!==tab}
   const me=sel.value;
   let h='';
   {const sn=typeof STOP_NOTES!=='undefined'&&STOP_NOTES[me];if(sn)h+=`<div class="ynote">${esc(sn.text)}</div>`}
   // 年末年始などのお知らせは、3つの画面の上の同じ場所に1回だけ出す（v63）
-  {const nt=document.getElementById('notice'),on=noticeOn(now);nt.hidden=!on;if(on&&nt.textContent!==SPECIAL_NOTICE.text)nt.textContent=SPECIAL_NOTICE.text}
+  {const nt=document.getElementById('notice'),on=noticeOn(now)||noticeOn(vd);nt.hidden=!on;if(on&&nt.textContent!==SPECIAL_NOTICE.text)nt.textContent=SPECIAL_NOTICE.text}
   // 詳しい画面は、利用の多い「鹿屋方面」を上にする（ほかは今までの順）
   // 同じ方面は路線をまとめて時刻順（便ごとに路線の印を付ける）
   mergedDeps(me,ctx).sort((x,y)=>(y.name==='鹿屋方面')-(x.name==='鹿屋方面')).forEach(({name,routes,today,off})=>{
     const multi=routes.length>1;
     h+=`<div class="grp"><div class="grp-h"><i style="background:${stripe(routes)}"></i><div><span class="rt">${multi?routes.map(r=>esc(r.short)).join('・'):esc(routes[0].name)}</span><span class="dn">${esc(name)}</span></div></div>`;
     routes.forEach(r=>{if(r.note)h+=`<p class="rnote">${multi?esc(r.short)+'：':''}${esc(r.note)}</p>`});
-    off.forEach(({r,off:o})=>{h+=`<div class="none">${esc(r.short)}は、${esc(o.why)}のため今日は運休です。</div>`});
+    off.forEach(({r,off:o})=>{h+=`<div class="none">${esc(r.short)}は、${esc(o.why)}のため${dn}は運休です。</div>`});
     if(multi&&today.length)routes.filter(r=>!today.some(it=>it.r===r)&&!off.some(o=>o.r===r)).forEach(r=>{h+=`<div class="none">${esc(r.short)}は、${hol?'土日祝':'平日'}はこのバス停から${esc(name)}へ走りません。</div>`});
-    if(!today.length){if(!off.length||off.length<routes.length)h+=`<div class="none">${routes.length===1&&routes[0].courses?courseNone(routes[0],me,name,live?now:null):`${hol?'土日祝':'平日'}は、このバス停から${esc(name)}の便はありません。`}</div>`;
+    if(!today.length){if(!off.length||off.length<routes.length)h+=`<div class="none">${routes.length===1&&routes[0].courses?courseNone(routes[0],me,name,vd,dn):`${hol?'土日祝':'平日'}は、このバス停から${esc(name)}の便はありません。`}</div>`;
       if(live){const f=nextFirst(me,name,now);if(f)h+=firstCard(f,me,multi,'')}
       h+='</div>';return}
     if(live){const nx=today.find(({t})=>mins(t.at[me])>=now.min);
@@ -746,7 +764,7 @@ function render(){
         :(f=>f?firstCard(f,me,multi,'今日の便は終わりました'):`<div class="none">今日の${esc(name)}の便は終わりました。</div>`)(nextFirst(me,name,now))}
     today.forEach(({t,key,r,D})=>{
       const past=live&&mins(t.at[me])<now.min;
-      h+=`<button class="trip${past?' past':''}" data-k="${key}" aria-expanded="${open===key}"><div class="row"><span class="tt">${t.at[me]}</span><span class="dst">${multi?rtag(r)+' ':''}${esc(t.last)}行き・${t.at[t.last]}着${fareTo(r,t,me,t.last)}</span></div>${badges(t,open===key)}`;
+      h+=`<button class="trip${past?' past':''}" data-k="${key}" aria-expanded="${open===key}"><div class="row"><span class="tt">${t.at[me]}</span>${past?'<span class="pastlb">発車済み</span>':''}<span class="dst">${multi?rtag(r)+' ':''}${esc(t.last)}行き・${t.at[t.last]}着${fareTo(r,t,me,t.last)}</span></div>${badges(t,open===key)}`;
       if(open===key){
         const mi=D.stops.indexOf(me);
         h+='<ul class="stops">'+D.stops.map((s,i)=>{
@@ -771,14 +789,14 @@ function render(){
   let a='<div class="rsel" role="group" aria-label="路線">'+ROUTES.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===route}">${esc(r.short)}</button>`).join('')+'</div>';
   a+=`<h3>${esc(R.name)}</h3>`;if(R.note)a+=`<p class="rnote">${esc(R.note)}</p>`;
   if(R.partial)a+=`<p class="legend">主なバス停だけを載せています。途中のバス停の時刻は、下の出典の時刻表で確かめてください。</p>`;
-  {const sp=special(R.id,now);if(!R.courses&&sp&&sp.type==='off')a+=`<div class="cday"><span class="off">今日は運休です（${esc(sp.why)}）</span></div>`}
+  {const sp=special(R.id,vd);if(!R.courses&&sp&&sp.type==='off')a+=`<div class="cday"><span class="off">${dn}は運休です（${esc(sp.why)}）</span></div>`}
   if(R.courses)a+=courseTable(R,me);
   else Object.entries(R.dirs).forEach(([dk,D])=>{
-    const tk=ymd(jstNow()),all=R.trips.filter(t=>t.dir===dk&&!(t.since&&tk<ymdS(t.since))&&!(t.until&&tk>ymdS(t.until))).sort(byTime), // ダイヤ改定の前後で今日使う便だけを、時刻順に
-      sp=special(R.id,now),rt=t=>!(sp&&sp.type==='off')&&runs(t,routeHol(R,dayCtx(now)),now),mix=all.some(rt)&&!all.every(rt);
+    const tk=ymd(vd),all=R.trips.filter(t=>t.dir===dk&&!(t.since&&tk<ymdS(t.since))&&!(t.until&&tk>ymdS(t.until))).sort(byTime), // ダイヤ改定の前後で今日使う便だけを、時刻順に
+      sp=special(R.id,vd),rt=t=>!(sp&&sp.type==='off')&&runs(t,routeHol(R,ctx),vd),mix=all.some(rt)&&!all.every(rt);
     a+=`<h3>▶ ${esc(D.name)}</h3>`;
     // 今日走る便と走らない便があるときは、表を分けて今日の分を先に出す（v63）
-    (mix?[[`今日（${WD[now.wd]}）走る便`,all.filter(rt)],['今日は走らない便',all.filter(t=>!rt(t))]]:[['',all]]).forEach(([ttl,ts])=>{
+    (mix?[[`${live?`今日（${WD[vd.wd]}）`:dn+'に'}走る便`,all.filter(rt)],[`${dn}は走らない便`,all.filter(t=>!rt(t))]]:[['',all]]).forEach(([ttl,ts])=>{
       if(ttl)a+=`<p class="tblttl">${ttl}</p>`;
       a+=`<div class="tblwrap"><table><thead><tr><th>停留所</th>${ts.map((t,k)=>`<th>${k+1}便${DAYS_LBL[t.days]?'<br>'+DAYS_LBL[t.days]:''}${t.tags.length?'<br>'+t.tags.map(esc).join(' '):''}</th>`).join('')}</tr></thead><tbody>`;
       D.stops.forEach((s,i)=>{a+=`<tr><th class="${s===me?'me':''}">${esc(s)}</th>${ts.map(t=>{const v=t.times[i];
@@ -790,11 +808,12 @@ function render(){
   });
   a+='<p class="legend">緑の行は、選んだバス停です。</p>';
   const vg=document.getElementById('v-go');
-  if(tab==='go'){vg.innerHTML=renderGo(me,ctx,live,now);
+  if(tab==='go'){vg.innerHTML=renderGo(me,ctx,live,now,dn);
     const setTo=d=>{goTo=d;if(GO_DEST.includes(d)&&!farSide(me)){goDest=d;store.set('goDest',d)}if(!farSide(d)){goHome=d;store.set('goHome',d)}render()};
     vg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>setTo(b.dataset.d));
     vg.querySelectorAll('.sendbtn').forEach(b=>b.onclick=()=>sendPlan(+b.dataset.k));
     vg.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{selectStop(b.dataset.f,{fly:true});toast(`出発を「${b.dataset.f}」にしました`);const g=document.getElementById('gofrom');if(g)g.scrollIntoView({block:'center',behavior:'smooth'})});
+    const pd=vg.querySelector('.pastd');if(pd)pd.ontoggle=()=>{goPastOpen=pd.open};
     document.getElementById('gofrom').onclick=()=>document.getElementById('stopbtn').click();
     const g2=vg.querySelector('#goto2');if(g2)g2.onchange=()=>{if(g2.value)setTo(g2.value)}}
   const va=document.getElementById('v-all');va.innerHTML=a;
@@ -804,7 +823,8 @@ function render(){
 }
 
 // ---- 地図 ----
-const map=L.map('map',{zoomControl:true,preferCanvas:false,maxZoom:18,minZoom:9});
+const map=L.map('map',{zoomControl:false,preferCanvas:false,maxZoom:18,minZoom:9});
+L.control.zoom({zoomInTitle:'地図を大きく',zoomOutTitle:'地図を小さく'}).addTo(map);
 map.attributionControl.setPrefix(false);map.attributionControl.setPosition('topright');
 const gsiAttr='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
 // 地図の画像が読めないとき（圏外で、保存していない拡大レベルなど）は、1〜4段階粗い画像を引き伸ばして出す（森林ナビと同じ仕組み）
@@ -914,7 +934,7 @@ function setFocus(id,keepDay){
   Object.values(markers).forEach(m=>{if((ROUTES_AT[m.getTooltip().getContent()]||new Set()).has(id))m.bringToFront()});
   if(selRing)selRing.bringToFront();
   const n=ALL.filter(s=>(ROUTES_AT[s]||new Set()).has(id)).length;
-  fb.style.background=r.color;fb.hidden=false;
+  fb.style.background=r.dark||r.color;fb.hidden=false;
   fb.innerHTML=`<span>${esc(r.name)}<small>この路線だけを濃く表示中（${r.partial?`主なバス停 ${n}か所。途中のバス停は省略`:r.freeStop?`バス停 ${n}か所。バス停以外でも乗り降りできます（フリー乗降）`:`バス停 ${n}か所`}）</small></span><button type="button" aria-label="全部の路線の表示に戻す">✕ 全路線</button>`;
   if(r.courses){const td=courseToday(r),c=r.courses.find(x=>x.k===focusDay);fb.classList.add('wd');
     fb.querySelector('small').textContent=focusDay==='wd5'?'濃い線が巡回バス（月〜金の毎日）':c?`濃い線が${c.l}曜に走るコース（巡回バスも）`:'今日は運休です。曜日を押すとコースが出ます';
@@ -970,7 +990,7 @@ function selectStop(s,{fly=false}={}){
 
 // 路線のボタン（押すと、その路線全体が見えるように地図を合わせる）
 {const box=document.getElementById('chips');
-  ROUTES.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.color);
+  ROUTES.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.dark||r.color);
     b.innerHTML=`<i class="${DOTTED.has(r.id)?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
     // もう一度押すと、全部の路線の表示に戻る
     b.onclick=()=>{if(focusRoute===r.id){setFocus(null);return}
@@ -980,6 +1000,7 @@ function selectStop(s,{fly=false}={}){
 
 // ---- 現在地から一番近いバス停 ----
 const dist=(a,b)=>{const R=6371008,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(x)))};
+let touched=false;['pointerdown','keydown'].forEach(k=>document.addEventListener(k,()=>{touched=true},{capture:true}));
 let meDot=null;const lbtn=document.getElementById('locate');
 // auto=true はアプリを開いたときの自動の呼び出し（失敗しても何も言わず、今のバス停のまま）
 function locate(auto){
@@ -991,6 +1012,7 @@ function locate(auto){
     let best=null,bd=Infinity;ALL.forEach(s=>{if(!STOP_POS[s])return;const d=dist(ll,STOP_POS[s]);if(d<bd){bd=d;best=s}});
     if(!best||bd>15000){if(!auto){showMe(ll);map.setView(ll,13);toast('近くに、このアプリのバス停がありません')}return}
     showMe(ll);
+    if(auto&&touched){if(best!==sel.value)toast(`近くのバス停は「${best}」です。地図の◎を押すと切り替わります`);return} // もう操作を始めていたら、勝手に変えない（v64）
     selectStop(best);
     if(auto)showStopArea(best);
     else map.fitBounds(L.latLngBounds([ll,STOP_POS[best]]),{paddingTopLeft:[60,60],paddingBottomRight:[70,nbH()+30],maxZoom:16});
@@ -1020,7 +1042,21 @@ document.getElementById('clr').onclick=async()=>{
 
 render();
 showStopArea(sel.value);
-setInterval(()=>{if(mode==='auto')render();else renderBar()},30000);
+// 30秒ごと：日付が変わったら全部、そうでなければ「あと○分」だけ。見ている場所や選択中のボタンは動かさない（v64）
+let lastDay=ymd(jstNow());
+function tick(){
+  const d=ymd(jstNow());
+  if(d!==lastDay){lastDay=d;courseSel=null;render();if(focusRoute)setFocus(focusRoute);return}
+  const a=document.activeElement;
+  if(mode!=='auto'||tab==='all'||(a&&a.tagName==='SELECT')){renderBar();return}
+  const box=a&&a.closest&&a.closest('#favs,#v-next,#v-go'),i=box?[...box.querySelectorAll('button,summary,a')].indexOf(a):-1,id=box&&box.id;
+  render();
+  if(i>=0){const b=document.getElementById(id).querySelectorAll('button,summary,a')[i];if(b)b.focus({preventScroll:true})}
+}
+setInterval(tick,30000);
+// 新しい版がそろったら読み直す。操作中なら、画面が隠れたときに読み直す（v64）
+if('serviceWorker' in navigator&&navigator.serviceWorker.controller){let done=false;const go=()=>{if(!done){done=true;location.reload()}};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!touched)go();else document.addEventListener('visibilitychange',()=>{if(document.hidden)go()})})}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
