@@ -66,7 +66,10 @@ def route(s0,t0):
     path=[t0]
     while path[-1]!=s0:path.append(prev[path[-1]])
     return path[::-1]
-used={};bad=[];log=[]
+used={};bad=[];log=[];crs={}
+# どのコースが通る道か（1〜5＝月〜金、6＝巡回。timetable.js の courses の順）。午後のはじめ（にしきの里→医師会立病院前）は月〜金の全部
+DAY={'月':'1','月（桜原側・火）':'2','水':'3','木':'4','金':'5','巡回':'6','午後のはじめ':'12345'}
+ek=lambda a,b:(a,b) if a<b else (b,a)
 for cn,names in courses.items():
     for A,B in zip(names,names[1:]):
         path=route(snap[A][0],snap[B][0]) if max(snap[A][1],snap[B][1])<=SNAP else None
@@ -74,7 +77,7 @@ for cn,names in courses.items():
         L=sum(m(a,b) for a,b in zip(path,path[1:]));D=m(SP[A][::-1],SP[B][::-1])
         nar=sum(m(a,b) for a,b in zip(path,path[1:]) if adj.get(a,{}).get(b,(0,1))[1]>1.5)
         log.append((cn,A,B,round(D),round(L),round(nar)))
-        for a,b in zip(path,path[1:]):used.setdefault(a,set()).add(b);used.setdefault(b,set()).add(a)
+        for a,b in zip(path,path[1:]):used.setdefault(a,set()).add(b);used.setdefault(b,set()).add(a);crs.setdefault(ek(a,b),set()).update(DAY[cn])
 # ほかの路線との重なり
 other=[]
 LP=re.search(r'const LINE_PATHS=(\{.*?\});',s,re.S);LP=json.loads(re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:',r'\1"\2":',LP.group(1)))
@@ -102,7 +105,7 @@ for a in used:
         if a<b:ov[(a,b)]=over(a,b)
 fl=lambda a,b:ov[(a,b) if a<b else (b,a)]
 # 枝分かれ・重なりの変わり目で切って、1本ずつの線にする
-def isnode(p):return len(used[p])!=2 or len({fl(p,q) for q in used[p]})!=1
+def isnode(p):return len(used[p])!=2 or len({(fl(p,q),''.join(sorted(crs[ek(p,q)]))) for q in used[p]})!=1
 def chains():
     seen=set();E=lambda a,b:(a,b) if a<b else (b,a);out=[]
     starts=[p for p in used if isnode(p)]+list(used)
@@ -133,10 +136,10 @@ def dp(pts):
     i,md=max(((i,proj(p,pts[0],pts[-1])[0]) for i,p in enumerate(pts[1:-1],1)),key=lambda x:x[1])
     if md<=TOL:return [pts[0],pts[-1]]
     return dp(pts[:i+1])[:-1]+dp(pts[i:])
-res={False:[],True:[]}
-for f,c in ch:res[f].append([[round(y,5),round(x,5)] for x,y in dp(c)])
+res={False:[],True:[]};days={False:[],True:[]}
+for f,c in ch:res[f].append([[round(y,5),round(x,5)] for x,y in dp(c)]);days[f].append(''.join(sorted(crs[ek(c[0],c[1])])))
 J=lambda v:json.dumps(v,separators=(',',':'))
-new='const LINE_MULTI={oonejime:'+J(res[False])+'};\nconst LINE_MULTI_OVER={oonejime:'+J(res[True])+'};\nLINE_PATHS.oonejime=[...LINE_MULTI.oonejime,...LINE_MULTI_OVER.oonejime].flat();'
+new='const LINE_MULTI={oonejime:'+J(res[False])+'};\nconst LINE_MULTI_OVER={oonejime:'+J(res[True])+'};\n// 上の線（LINE_MULTI、LINE_MULTI_OVER の順）を通るコース。1〜6＝timetable.js の courses の順（月火水木金・巡回）\nconst LINE_MULTI_DAYS={oonejime:'+J(days[False]+days[True])+'};\nLINE_PATHS.oonejime=[...LINE_MULTI.oonejime,...LINE_MULTI_OVER.oonejime].flat();'
 s,n=re.subn(r'const LINE_MULTI=.*?LINE_PATHS\.oonejime=[^\n]*',lambda _:new,s,flags=re.S);assert n==1
 open(stops_js,'w',encoding='utf-8').write(s)
 print('直線のまま残った区間',len(bad),bad)

@@ -55,6 +55,11 @@ body.big .sh-box{max-height:66vh}
 /* 路線を選んだときの地図の上の帯 */
 #focusbar{position:absolute;z-index:500;top:26px;left:56px;right:10px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;color:#fff;font-size:13.5px;font-weight:700;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #focusbar[hidden]{display:none}
+#focusbar.wd{flex-wrap:wrap}
+#focusbar .fsel{display:flex;gap:5px;width:100%;padding:0 6px 2px 0}
+#focusbar .fsel button{flex:1;min-width:0;min-height:40px;margin:0;padding:2px 0;border-radius:9px;font-size:15px;line-height:1.1;background:rgba(255,255,255,.22);color:#fff}
+#focusbar .fsel button small{font-size:10px;opacity:1}
+#focusbar .fsel button[aria-pressed="true"]{background:#fff;color:#17201a}
 #focusbar small{display:block;font-weight:400;font-size:11.5px;opacity:.9}
 #focusbar button{flex:none;margin-left:auto;font:inherit;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.95);color:#17201a;border:0;border-radius:999px;padding:6px 10px;cursor:pointer;white-space:nowrap}
 .leaflet-tooltip.lbl.dim{opacity:.25!important}
@@ -315,7 +320,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v60';
+const APP_VER='v61';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -829,14 +834,26 @@ ALL.forEach(s=>{
 let selRing=null,onRoutes=new Set();
 // 路線のボタンで選んだ路線（その路線だけをはっきり、ほかは薄く）
 let focusRoute=null,focusLines=null;
-function setFocus(id){
+// 曜日ごとにコースが変わる路線（大根占コミュニティ）は、選んだ曜日に走るコースだけを濃く、ほかの曜日は薄く（v61〜）
+// focusDay：'mon'〜'fri'（その曜日のコースと巡回バス）・'wd5'（巡回バスだけ）・null（土日・運休の日。全部薄く）
+let focusDay=null;
+const courseToday=r=>{const n=jstNow(),sp=special(r.id,n);return sp&&sp.type==='off'?null:(r.courses.find(c=>DOW[c.k]===n.wd)||{}).k||null};
+const dayOn=(day,k)=>!!day&&(k===day||k==='wd5');
+let focusStops=null; // 選んだ曜日に停まるバス停（null＝曜日で分けない）
+function setFocusDay(k){focusDay=k;setFocus(focusRoute,true)}
+function setFocus(id,keepDay){
   focusRoute=id;
   if(focusLines){focusLines.forEach(p=>p.l.remove());focusLines=null}
   const fb=document.getElementById('focusbar');
   document.querySelectorAll('#chips .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===id));
+  focusStops=null;fb.classList.remove('wd');
   if(!id){fb.hidden=true;styleMap();return}
   const r=ROUTES.find(x=>x.id===id),multi=typeof LINE_MULTI!=='undefined'&&LINE_MULTI[id]&&[...LINE_MULTI[id],...LINE_MULTI_OVER[id]];focusLines=[];
-  (multi||[LINE_PATHS[id]]).forEach(pts=>{
+  if(r.courses){if(!keepDay)focusDay=courseToday(r);
+    focusStops=new Set(r.trips.filter(t=>dayOn(focusDay,t.days)).flatMap(t=>r.dirs[t.dir].stops))}
+  (multi||[LINE_PATHS[id]]).forEach((pts,li)=>{
+  if(r.courses&&![...LINE_MULTI_DAYS[id][li]].some(c=>dayOn(focusDay,r.courses[c-1].k))){ // 選んだ曜日には走らない道
+    focusLines.push({l:L.polyline(pts,{color:r.color,weight:5,opacity:.38,interactive:false,lineCap:'butt'}).addTo(map),off:true});return}
   // 選んだ路線は、ほかの路線と重なる区間も破線にせず、1本の太い線で上に重ねる（フェリーなどは点線のまま）
   const runs=[];let cur=null;
   for(let i=0;i<pts.length-1;i++){const f=!multi&&FERRY.has(segKey(pts[i],pts[i+1]));if(!cur||cur.f!==f){cur={f,pts:[pts[i]]};runs.push(cur)}cur.pts.push(pts[i+1])}
@@ -844,12 +861,16 @@ function setFocus(id){
     focusLines.push({l:L.polyline(run.pts,{color:'#fff',weight:12,opacity:1,interactive:false,dashArray:d}).addTo(map),casing:true});
     focusLines.push({l:L.polyline(run.pts,{color:r.color,weight:8,opacity:1,interactive:false,dashArray:d,lineCap:'round'}).addTo(map)})});
   });
-  if(multi)focusLines.forEach(p=>{if(!p.casing)p.l.bringToFront()}); // 枝分かれの継ぎ目に白いふちが重ならないように、色の線を全部上へ
+  if(multi)focusLines.forEach(p=>{if(!p.casing&&!p.off)p.l.bringToFront()}); // 枝分かれの継ぎ目に白いふちが重ならないように、色の線を全部上へ
   Object.values(markers).forEach(m=>{if((ROUTES_AT[m.getTooltip().getContent()]||new Set()).has(id))m.bringToFront()});
   if(selRing)selRing.bringToFront();
   const n=ALL.filter(s=>(ROUTES_AT[s]||new Set()).has(id)).length;
   fb.style.background=r.color;fb.hidden=false;
   fb.innerHTML=`<span>${esc(r.name)}<small>この路線だけを濃く表示中（${r.partial?`主なバス停 ${n}か所。途中のバス停は省略`:r.freeStop?`バス停 ${n}か所。バス停以外でも乗り降りできます（フリー乗降）`:`バス停 ${n}か所`}）</small></span><button type="button" aria-label="全部の路線の表示に戻す">✕ 全路線</button>`;
+  if(r.courses){const td=courseToday(r),c=r.courses.find(x=>x.k===focusDay);fb.classList.add('wd');
+    fb.querySelector('small').textContent=focusDay==='wd5'?'濃い線が巡回バス（月〜金の毎日）':c?`濃い線が${c.l}曜に走るコース（巡回バスも）`:'今日は運休です。曜日を押すとコースが出ます';
+    fb.insertAdjacentHTML('beforeend','<div class="fsel" role="group" aria-label="地図に出す曜日">'+r.courses.map(x=>`<button type="button" data-c="${x.k}" aria-pressed="${x.k===focusDay}">${x.l}${x.k===td?'<small>今日</small>':''}</button>`).join('')+'</div>');
+    fb.querySelectorAll('.fsel button').forEach(b=>b.onclick=()=>setFocusDay(b.dataset.c))}
   fb.querySelector('button').onclick=()=>setFocus(null);
   styleMap();
 }
@@ -858,11 +879,12 @@ const LINE_W=z=>z<=10?2.5:z<=11?3:z<=12?3.5:z<=13?4:z<=14?4.5:5;
 const DOT_R=z=>z<=10?3.5:z<=11?4.5:z<=12?5:6;
 function styleMap(){
   const z=map.getZoom(),w0=LINE_W(z),r=DOT_R(z);
-  for(const [id,ps] of Object.entries(lines)){const w=onRoutes.has(id)?w0+1.5:w0,dim=focusRoute&&focusRoute!==id;
-    ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:dim?(p.casing?.3:.22):(p.casing?.9:1)}))}
-  if(focusLines)focusLines.forEach(p=>p.l.setStyle({weight:p.casing?w0+6:w0+3}));
-  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute);
-    m.setStyle({radius:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:1,fillOpacity:dim?.4:1});
+  const thin=new Set(ROUTES.filter(r=>r.courses).map(r=>r.id)); // 曜日ごとの路線は、毎日走る路線と見分けられるよう細く
+  for(const [id,ps] of Object.entries(lines)){const w=(onRoutes.has(id)?w0+1.5:w0)*(thin.has(id)?.6:1),dim=focusRoute&&focusRoute!==id;
+    ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:focusRoute===id&&thin.has(id)?0:dim?(p.casing?.3:.22):(p.casing?.9:1)}))}
+  if(focusLines)focusLines.forEach(p=>p.l.setStyle({weight:p.off?w0:p.casing?w0+6:w0+3}));
+  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&focusStops&&!focusStops.has(s);
+    m.setStyle({radius:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.5:1,fillOpacity:dim?.4:off?.7:1});
     const el=m.getTooltip()&&m.getTooltip().getElement();if(el)el.classList.toggle('dim',!!dim)}
   if(selRing)selRing.setRadius(z<=10?9:z<=12?13:15);
 }

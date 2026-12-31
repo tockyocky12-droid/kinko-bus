@@ -224,7 +224,15 @@ with sync_playwright() as p:
     c_, p_, e12 = at((2027, 1, 7, 12, 0), 'にしきの里'); w2 = p_.inner_text('#v-next'); c_.close()   # 冬休みの最後の日（木曜）
     c_, p_, e13 = at((2027, 1, 8, 12, 0), 'にしきの里'); w3 = p_.inner_text('#v-next'); c_.close()   # 冬休み明けの金曜
     check('13:30' in w1 and '13:00' not in w1 and '13:30' in w2 and '13:00' not in w2 and '13:00' in w3 and '13:30' not in w3, '大根占コミュニティ：冬休み（1/7まで）は午後 13:30 発、1/8 から 13:00 発（v58）')
-    e4x = e8 + e9 + e10 + e11 + e12 + e13
+    FD = "(()=>{const f=focusLines.filter(p=>!p.casing);return [focusDay,f.filter(p=>!p.off).length,f.filter(p=>p.off).length,focusStops.has('段神社前'),focusStops.has('池田')]})()"
+    c_, p_, e14 = at((2027, 1, 18, 12, 0), 'にしきの里'); p_.click('.chip[data-r=oonejime]'); d1 = p_.evaluate(FD)
+    p_.click('.fsel button[data-c=wed]'); d2 = p_.evaluate(FD); p_.click('.fsel button[data-c=wd5]'); d3 = p_.evaluate(FD)
+    p_.click('.chip[data-r=kaigan]'); d4 = p_.evaluate("[focusStops,document.querySelectorAll('.fsel').length]"); c_.close()
+    check(d1[0] == 'mon' and d1[1] and d1[2] and d1[3:] == [True, False] and d2[0] == 'wed' and d2[3:] == [False, True] and d3[0] == 'wd5' and d3[1] < d1[1] and d4 == [None, 0], f'大根占コミュニティ：今日の曜日のコースだけ濃く、ボタンで切り替わる（{d1}{d2}{d3}）（v61）')
+    c_, p_, e15 = at((2027, 1, 16, 12, 0), 'にしきの里'); p_.click('.chip[data-r=oonejime]'); d5 = p_.evaluate(FD); t5 = p_.inner_text('#focusbar'); c_.close()   # 土曜
+    c_, p_, e16 = at((2026, 12, 31, 12, 0), 'にしきの里'); p_.click('.chip[data-r=oonejime]'); d6 = p_.evaluate(FD); t6 = p_.inner_text('#focusbar'); c_.close()   # 運休の木曜
+    check(d5[:2] == [None, 0] and d6[:2] == [None, 0] and '今日は運休' in t5 and '今日は運休' in t6, '大根占コミュニティ：土日と 12/31 は「今日は運休」で全部薄く（v61）')
+    e4x = e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
