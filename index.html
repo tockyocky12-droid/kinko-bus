@@ -333,7 +333,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v66';
+const APP_VER='v67';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -906,6 +906,8 @@ ALL.forEach(s=>{
   m.on('click',()=>selectStop(s));
   markers[s]=m;
 });
+// 〇のすぐ近くを押しても、いちばん近いバス停を選ぶ（指で押しやすいように。22px以内、v67）
+map.on('click',e=>{let best=null,bd=22;for(const s in markers){const d=map.latLngToContainerPoint(STOP_POS[s]).distanceTo(e.containerPoint);if(d<bd){bd=d;best=s}}if(best)selectStop(best)});
 let selRing=null,onRoutes=new Set();
 // 路線のボタンで選んだ路線（その路線だけをはっきり、ほかは薄く）
 let focusRoute=null,focusLines=null;
@@ -961,8 +963,10 @@ function styleMap(){
   for(const [id,ps] of Object.entries(lines)){const w=(onRoutes.has(id)?w0+1.5:w0)*(thin.has(id)?.6:1),dim=focusRoute&&focusRoute!==id;
     ps.forEach(p=>p.l.setStyle({weight:p.casing?w+3:w,opacity:focusRoute===id&&thin.has(id)?0:dim?(p.casing?.3:.22):run[id]&&!run[id](p)?(p.casing?0:.35):(p.casing?.9:1)}))}
   if(focusLines)focusLines.forEach(p=>p.l.setStyle({weight:p.off?w0:p.casing?w0+6:w0+3}));
-  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&s!==sel.value&&(focusRoute?focusStops&&!focusStops.has(s):quiet(s));
-    m.setStyle({radius:off?r*.75:xf?r+1.5:r,weight:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.35:1,fillOpacity:dim?.4:off?.6:1});
+  // 大根占コミュニティだけのバス停は数が多いので、最初の地図では線に合わせて小さく細く（v67）
+  const only=s=>!focusRoute&&s!==sel.value&&[...(ROUTES_AT[s]||[])].every(id=>thin.has(id));
+  for(const [s,m] of Object.entries(markers)){const xf=m.options.xf,sm=only(s),dim=focusRoute&&!(ROUTES_AT[s]||new Set()).has(focusRoute),off=!dim&&s!==sel.value&&(focusRoute?focusStops&&!focusStops.has(s):quiet(s));
+    m.setStyle({radius:off?r*(sm?.5:.75):sm?r*.65:xf?r+1.5:r,weight:off||sm?1.5:z<=10?2:xf?3:2.5,opacity:dim?.3:off?.3:1,fillOpacity:dim?.4:off?.6:1});
     const el=m.getTooltip()&&m.getTooltip().getElement();if(el)el.classList.toggle('dim',!!(dim||off))}
   if(selRing)selRing.setRadius(z<=10?9:z<=12?13:15);
 }
@@ -1066,7 +1070,8 @@ setInterval(tick,30000);
 // 新しい版がそろったら読み直す。操作中なら、画面が隠れたときに読み直す（v64）
 if('serviceWorker' in navigator&&navigator.serviceWorker.controller){let done=false;const go=()=>{if(!done){done=true;location.reload()}};
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!touched)go();else document.addEventListener('visibilitychange',()=>{if(document.hidden)go()})})}
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(g=>{ // 開いたままの画面に戻ってきたときも、新しい版がないか確かめる（v67）
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})}).catch(()=>{}))}
 </script>
 </body>
 </html>

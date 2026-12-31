@@ -291,6 +291,11 @@ with sync_playwright() as p:
     op = p_.evaluate("(()=>{const f=d=>lines.oonejime.filter(p=>!p.casing&&p.days===d).map(p=>p.l.options.opacity);return [Math.min(...f('3')),Math.max(...f('1'))]})()")
     ms = p_.evaluate("['段神社前','笹原公民館前','役場前','大根占'].map(s=>markers[s].options.opacity)")   # 1/6（水）
     check(ms[0] < .5 and ms[1:] == [1, 1, 1], f'その日に停まらないバス停の印も薄い（{ms}）（v66）')
+    rd = p_.evaluate("['笹原公民館前','段神社前','大根占'].map(s=>markers[s].options.radius)")
+    p_.evaluate("map.setView(STOP_POS['笹原公民館前'],14,{animate:false})"); p_.wait_for_timeout(300)
+    p_.evaluate("(()=>{const q=map.latLngToContainerPoint(STOP_POS['笹原公民館前']).add([12,8]);map.fire('click',{containerPoint:q,latlng:map.containerPointToLatLng(q)})})()"); near = p_.input_value('#stop')
+    p_.select_option('#stop', '池田'); p_.wait_for_timeout(200)
+    check(rd[1] < rd[0] < rd[2] and near == '笹原公民館前', f'大根占コミュニティのバス停は小さく、近くを押しても選べる（{rd}・{near}）（v67）')
     p_.click('.seg button[data-mode="auto"]'); q4 = p_.inner_text('.cday'); c_.close()
     check(g1 == ['tue', 'tue'] and '1/5（火）は「池田」に停まりません' in q1 and g2 == ['wed', 'wed'] and g3 is None and q3.count('1/9（土）は運休') == 2 and '今日は運休' in q4, f'日付を選ぶと、大根占コミュニティの地図と時刻表もその日になる（{g1}{g2}{g3}）（v65）')
     check(op[0] == 1 and op[1] < .5, f'最初の地図でも、その日に走らないコースは薄い（{op}）（v65）')
