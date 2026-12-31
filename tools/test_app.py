@@ -246,7 +246,24 @@ with sync_playwright() as p:
     c_, p_, e20, u4 = cd((2027, 1, 18, 12, 0), '木場バス停'); c_.close()
     c_, p_, e21, u5 = cd((2027, 1, 18, 12, 0), '役場前'); c_.close()
     check('土曜日なので運休' in u2 and '1/4（月）' in u2 and '1/8（金）' in u3 and al3 == '13:30' and '巡回バス' in u4 and '1/19（火）' in u4 and '月〜金の毎日' in u5, f'時刻表の一言：土曜・冬休みの境目・巡回・毎日停まるバス停（v62）')
-    e4x = e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16 + e17 + e18 + e19 + e20 + e21
+    # v63：第三者の点検で見つかったところ
+    TS = "[...document.querySelectorAll('#v-all .tblwrap table')].every(t=>[...t.querySelectorAll('tbody tr')].every(r=>{const v=[...r.cells].slice(1).map(x=>x.textContent).filter(x=>/^\\d/.test(x)).map(x=>{const [h,m]=x.split(':');return h*60+ +m});return v.every((x,i)=>!i||x>=v[i-1])}))"
+    so = []; errs63 = []
+    for w in ((2026, 12, 31, 8, 0), (2027, 1, 4, 8, 0), (2027, 1, 10, 8, 0)):
+        c_, p_, ee = at(w, '大根占'); p_.click('#tab-all')
+        for rid in ('tashiro', 'kaigan', 'chuo', 'airport', 'direct'):
+            p_.click(f'.rsel button[data-r="{rid}"]')
+            if not p_.evaluate(TS): so.append((w[1:3], rid))
+        errs63 += ee; c_.close()
+    check(not so, f'時刻表の便が、どの路線・どの日も時刻順に並ぶ（{so}）（v63）')
+    c_, p_, ee = at((2026, 12, 31, 8, 0), '川北公民館前'); errs63 += ee
+    nt = p_.is_visible('#notice'); v1 = p_.inner_text('#v-next'); b1 = p_.inner_text('#nextbar'); p_.click('#tab-go'); nt = nt and p_.is_visible('#notice')
+    p_.click('#tab-all'); nt = nt and p_.is_visible('#notice'); p_.click('.rsel button[data-r="tashiro"]'); o1 = p_.inner_text('#v-all'); c_.close()
+    check(nt and '今日は運休' in o1, '年末年始のお知らせが3つの画面とも出て、田代の時刻表にも運休と出る（v63）')
+    check('1/8（金）' in v1 and '運休' in b1 and '終わりました' not in b1, '運休をはさんでも次の便（1/8）が出て、帯は「運休」（v63）')
+    c_, p_, ee = at((2027, 1, 5, 8, 0), '段神社前'); errs63 += ee; v2 = p_.inner_text('#v-next'); b2 = p_.inner_text('#nextbar'); n2 = p_.is_visible('#notice'); c_.close()
+    check('走るのは月曜日' in v2 and '平日は、' not in v2 and '今日は便がありません' in b2 and '終わりました' not in b2 and not n2, '曜日ちがいの日は「今日は走りません。走るのは月曜日」（v63）')
+    e4x = errs63 + e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16 + e17 + e18 + e19 + e20 + e21
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
     bar = pg.inner_text('#nextbar')
@@ -260,7 +277,7 @@ with sync_playwright() as p:
     c.close()
     c, pg, e6 = at((2026, 12, 30, 7, 0), '根占')
     bar = pg.inner_text('#nextbar'); vn = pg.inner_text('#v-next')
-    check('鹿屋営業所' in vn and '8:15発' in vn, '12/30：年末年始のお知らせ・海岸線はふだんの時刻')
+    check('鹿屋営業所' in pg.inner_text('#notice') and '8:15発' in vn, '12/30：年末年始のお知らせ・海岸線はふだんの時刻')
     c.close()
     c, pg, e7 = at((2026, 11, 20, 9, 0), '大根占')
     pg.click('.favtg'); pg.select_option('#stop', '工業高校前'); pg.wait_for_timeout(200); pg.click('.favtg'); pg.wait_for_timeout(200)
