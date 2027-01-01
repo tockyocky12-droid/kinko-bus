@@ -166,8 +166,19 @@ select{width:100%;font:inherit;font-size:19px;font-weight:700;padding:10px 12px;
 .nb-tg{font:inherit;font-size:12px;font-weight:700;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:6px 9px;white-space:nowrap;cursor:pointer;align-self:center}
 .leaflet-touch .leaflet-bar a,.leaflet-bar a{width:40px;height:40px;line-height:40px}
 .pastd{margin:8px 0}.pastd summary{min-height:44px;display:flex;align-items:center;font-size:15px;color:var(--muted);cursor:pointer}.pastd summary::before{content:'▶';margin-right:6px;font-size:11px}.pastd[open] summary::before{content:'▼'}
-#pickday{font:inherit;font-size:17px;min-height:44px;width:100%;margin-top:8px;padding:4px 10px;border:1.5px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--fg);color-scheme:light dark}
-#pickday[hidden]{display:none}
+#cal{width:100%;margin-top:8px;padding:8px;border:1.5px solid var(--accent);border-radius:10px;background:var(--panel)}
+#cal[hidden]{display:none}
+#cal .ch{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700}
+#cal .ch button{min-width:64px}
+#cal .cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;margin-top:4px}
+#cal .cg span{font-size:13px;color:var(--muted);padding:2px 0}
+#cal button{font:inherit;min-height:44px;padding:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--fg);cursor:pointer}
+#cal .cg button{font-size:17px;line-height:1.1}
+#cal button:disabled{opacity:.3;border-color:transparent;cursor:default}
+#cal .hol{color:#dc2626}#cal .sat{color:#2563eb}
+@media(prefers-color-scheme:dark){#cal .hol{color:#fca5a5}#cal .sat{color:#93c5fd}}
+#cal .cg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);font-weight:700}
+#cal small{display:block;font-size:10px}
 .pastlb{font-size:12px;font-weight:700;margin-left:4px}
 .nb-h .nb-tg{min-height:44px;padding:2px 12px}
 .none{color:var(--muted);font-size:14px;padding:6px 2px}
@@ -283,7 +294,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
       <div class="seg" role="group" aria-label="見る日">
         <button type="button" data-mode="auto">今日</button><button type="button" data-mode="tomorrow">明日</button><button type="button" data-mode="date">日付</button>
       </div>
-      <input type="date" id="pickday" aria-label="見たい日" hidden>
+      <div id="cal" role="group" aria-label="見たい日を選ぶ" hidden></div>
     </div>
   </div>
 
@@ -333,7 +344,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v67';
+const APP_VER='v68';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -661,19 +672,29 @@ sheet.onclick=e=>{if(e.target===sheet)closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
 // 見る日：今日・明日・日付（v64〜。前は「平日・土日祝」だったが、曜日や土曜・日祝で便が違うため、実際の日付で計算する）
 const DAY_MAX=60; // 日付は60日先まで（その先はダイヤが変わるかもしれない）
-const pickEl=document.getElementById('pickday'),iso=n=>`${n.y}-${String(n.m).padStart(2,'0')}-${String(n.d).padStart(2,'0')}`;
 let pickDay=null;
 // 見る日の呼び方（今日・1/5（火））と、曜日ボタンに付ける短い印
 const dayName=vd=>mode==='auto'?'今日':`${vd.m}/${vd.d}（${WD[vd.wd]}）`,dayMark=vd=>mode==='auto'?'今日':mode==='tomorrow'?'明日':`${vd.m}/${vd.d}`;
 // 見る日を変えたら、大根占コミュニティのコース（地図・時刻表）もその日に合わせる（v65）
 function dayChanged(){courseSel=null;render();if(focusRoute)setFocus(focusRoute)}
 const viewDate=now=>mode==='tomorrow'?addDays(now,1):mode==='date'&&pickDay?pickDay:now;
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const now=jstNow();mode=b.dataset.mode;
-  if(mode==='date'){pickEl.min=iso(now);pickEl.max=iso(addDays(now,DAY_MAX));if(!pickDay||ymd(pickDay)<ymd(now))pickDay=addDays(now,2);pickEl.value=iso(pickDay)}
-  dayChanged();if(mode==='date'){try{pickEl.showPicker()}catch(e){pickEl.focus()}}});
-pickEl.onchange=()=>{const v=pickEl.value;if(!v)return;const [y,m,d]=v.split('-').map(Number),n=addDays({y,m,d},0),now=jstNow();
-  if(ymd(n)<ymd(now)||ymd(n)>ymd(addDays(now,DAY_MAX))){toast(`今日から${DAY_MAX}日先までの日を選んでください`);pickEl.value=iso(pickDay);return}
-  pickDay=n;mode='date';dayChanged()};
+// カレンダー：スマホ標準の日付選びは「日を押す→設定」と2回いるので、1回押せば決まるものを画面に出す（v68）。日を押すまで表示は変えない
+const calEl=document.getElementById('cal'),dateBtn=document.querySelector('.seg button[data-mode="date"]');
+let calM=null; // 開いている月（null＝閉じている）
+function drawCal(){
+  calEl.hidden=!calM;dateBtn.setAttribute('aria-expanded',!!calM);if(!calM)return;
+  const now=jstNow(),a=ymd(now),last=addDays(now,DAY_MAX),z=ymd(last),{y,m}=calM,first=addDays({y,m,d:1},0),n=new Date(Date.UTC(y,m,0)).getUTCDate(),on=mode==='auto'?null:ymd(viewDate(now));
+  let h=`<div class="ch"><button type="button" data-mv="-1" aria-label="前の月"${y===now.y&&m===now.m?' disabled':''}>◀</button><span>${y}年${m}月</span><button type="button" data-mv="1" aria-label="次の月"${y===last.y&&m===last.m?' disabled':''}>▶</button></div><div class="cg">`+[...WD].map(w=>`<span>${w}</span>`).join('')+'<span></span>'.repeat(first.wd);
+  for(let d=1;d<=n;d++){const x=addDays({y,m,d},0),k=ymd(x),c=x.wd===6&&!holidays(y).has(m+'-'+d)?'sat':isHoliday(x)?'hol':'';
+    h+=`<button type="button" data-day="${d}" class="${c}" aria-label="${m}月${d}日（${WD[x.wd]}）" aria-pressed="${k===on}"${k<a||k>z?' disabled':''}>${d}${k===a?'<small>今日</small>':''}</button>`}
+  calEl.innerHTML=h+'</div>';
+  calEl.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const t=addDays({y,m:m+ +b.dataset.mv,d:1},0);calM={y:t.y,m:t.m};drawCal()});
+  calEl.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>pickDate(y,m,+b.dataset.day));
+}
+function pickDate(y,m,d){const n=addDays({y,m,d},0);calM=null;if(ymd(n)===ymd(jstNow()))mode='auto';else{pickDay=n;mode='date'}drawCal();dayChanged();dateBtn.focus({preventScroll:true})}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  if(b===dateBtn){const v=viewDate(jstNow());calM=calM?null:{y:v.y,m:v.m};drawCal();return}
+  mode=b.dataset.mode;calM=null;drawCal();dayChanged()});
 const tabs={next:document.getElementById('tab-next'),go:document.getElementById('tab-go'),all:document.getElementById('tab-all')};
 Object.entries(tabs).forEach(([k,b])=>b.onclick=()=>{tab=k;render()});
 // よく使うバス停（最大3つ。端末に保存）。押すとそのバス停に切り替わる
@@ -746,7 +767,7 @@ function render(){
   const now=jstNow(),live=mode==='auto',vd=viewDate(now),hol=isHoliday(vd),ctx={hol,date:vd},dn=dayName(vd); // vd＝見る日
   drawFavs();
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-  document.getElementById('daylbl').textContent=`${mode==='tomorrow'?'明日 ':''}${vd.m}月${vd.d}日（${WD[vd.wd]}）${hol?'土日祝':'平日'}の時刻`;pickEl.hidden=mode!=='date';document.getElementById('daylbl').classList.toggle('other',!live);
+  document.getElementById('daylbl').textContent=`${mode==='tomorrow'?'明日 ':''}${vd.m}月${vd.d}日（${WD[vd.wd]}）${hol?'土日祝':'平日'}の時刻`;document.getElementById('daylbl').classList.toggle('other',!live);
   for(const [k,b] of Object.entries(tabs)){b.setAttribute('aria-selected',k===tab);document.getElementById('v-'+k).hidden=k!==tab}
   const me=sel.value;
   let h='';

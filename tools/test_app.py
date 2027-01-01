@@ -164,7 +164,8 @@ with sync_playwright() as p:
     check('土日祝のみ' not in t and '土日祝運休' not in t, '「今日」の表示では曜日の印を出さない')
     pg.click('.seg button[data-mode="tomorrow"]')
     check('明日 11月22日（日）' in pg.inner_text('#daylbl'), '「明日」を押すと明日の日付の時刻になる（v64）')
-    pg.click('.seg button[data-mode="date"]'); pg.fill('#pickday', '2026-11-25'); pg.wait_for_timeout(200); t = pg.inner_text('#v-next')
+    pg.click('.seg button[data-mode="date"]'); c0 = pg.inner_text('#daylbl'); pg.click('#cal [data-day="25"]')
+    check('明日 11月22日' in c0 and not pg.is_visible('#cal'), 'カレンダーは日を1回押すだけで決まって閉じる。押すまでは表示を変えない（v68）'); pg.wait_for_timeout(200); t = pg.inner_text('#v-next')
     check('11月25日（水）平日' in pg.inner_text('#daylbl') and '6:12' in t, '日付を選ぶと、その日の時刻になる（v64）')
     order = pg.evaluate("[...document.querySelectorAll('#v-next .trip')].map(b=>[...b.querySelectorAll('.tags .b')].map(x=>x.textContent)).find(a=>a.length>=2)")
     check(order is not None and order[0] == '鹿屋工業経由' and order[1].startswith('押すと垂水'), f'印は決まった順で時刻の下に並ぶ {order}')
@@ -285,9 +286,9 @@ with sync_playwright() as p:
     # v65：日付を選んだら、大根占コミュニティの地図・時刻表もその日のコースに
     c_, p_, ee = at((2026, 12, 31, 18, 0), '池田'); errs63 += ee; p_.click('.chip[data-r=oonejime]'); p_.click('#tab-all')
     ST = "[focusDay,document.querySelector('.csel [aria-pressed=true]').dataset.c]"
-    p_.click('.seg button[data-mode="date"]'); p_.fill('#pickday', '2027-01-05'); g1 = p_.evaluate(ST); q1 = p_.inner_text('.cday')
-    p_.fill('#pickday', '2027-01-06'); g2 = p_.evaluate(ST); p_.fill('#pickday', '2027-01-09'); g3 = p_.evaluate('focusDay'); q3 = p_.inner_text('#focusbar') + p_.inner_text('.cday')
-    p_.fill('#pickday', '2027-01-06'); p_.click('#focusbar > button')
+    p_.click('.seg button[data-mode="date"]'); p_.click('#cal [data-mv="1"]'); p_.click('#cal [data-day="5"]'); g1 = p_.evaluate(ST); q1 = p_.inner_text('.cday')
+    p_.evaluate('pickDate(2027,1,6)'); g2 = p_.evaluate(ST); p_.evaluate('pickDate(2027,1,9)'); g3 = p_.evaluate('focusDay'); q3 = p_.inner_text('#focusbar') + p_.inner_text('.cday')
+    p_.evaluate('pickDate(2027,1,6)'); p_.click('#focusbar > button')
     op = p_.evaluate("(()=>{const f=d=>lines.oonejime.filter(p=>!p.casing&&p.days===d).map(p=>p.l.options.opacity);return [Math.min(...f('3')),Math.max(...f('1'))]})()")
     ms = p_.evaluate("['段神社前','笹原公民館前','役場前','大根占'].map(s=>markers[s].options.opacity)")   # 1/6（水）
     check(ms[0] < .5 and ms[1:] == [1, 1, 1], f'その日に停まらないバス停の印も薄い（{ms}）（v66）')
