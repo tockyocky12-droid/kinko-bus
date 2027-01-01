@@ -50,6 +50,8 @@ body.big .sh-box{max-height:66vh}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 4px}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg);cursor:pointer}
 .chip i{display:inline-block;width:20px;height:6px;border-radius:3px}
+/* 上の段に町のバス2つ、下の段に残り4つ（v69）。入りきらない画面では自然に折り返す */
+.chip{flex:1 1 20%;justify-content:center;padding:6px 5px;gap:5px;white-space:nowrap}.chip:nth-child(-n+2){flex-basis:40%;padding:6px 8px}.chip:nth-child(n+3) i{width:12px}
 .chip[aria-pressed=true]{background:var(--rc);border-color:var(--rc);color:#fff;font-weight:700}
 .chip[aria-pressed=true] i{background:#fff!important}
 /* 路線を選んだときの地図の上の帯 */
@@ -344,7 +346,7 @@ footer .pbtn{border:1px solid var(--line);background:var(--panel);color:var(--fg
 <script src="./data/special.js"></script>
 <script>
 // アプリの版（sw.js の VER と必ず同じにする。更新のたびに上げる）
-const APP_VER='v68';
+const APP_VER='v69';
 document.getElementById('ver').textContent=APP_VER;
 document.getElementById('vtag').textContent='試作 '+APP_VER;
 document.getElementById('srcpdf').href=TIMETABLE_INFO.url;document.getElementById('srcpage').href=TIMETABLE_INFO.page;document.getElementById('oonpdf').href=OONEJIME_INFO.url;
@@ -373,6 +375,8 @@ const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
 ROUTES.forEach(r=>r.trips.forEach(t=>{const st=r.dirs[t.dir].stops;t.at={};t.seq=[];
   t.times.forEach((v,i)=>{if(v&&v!=='>'){t.at[st[i]]=v;t.seq.push(st[i])}});
   t.last=t.seq[t.seq.length-1];t.tags=t.tags||[]}));
+// 画面に並べる順（時吉さんの案、v69）。町のバス→町内を通る路線バス→遠くへ行くバス。書き忘れた路線は最後に付く
+const RO=['oonejime','tashiro','kaigan','chuo','direct','airport'],roi=r=>{const i=RO.indexOf(r.id);return i<0?99:i},ROUTES_UI=[...ROUTES].sort((a,b)=>roi(a)-roi(b));
 const ROUTES_AT={};ROUTES.forEach(r=>Object.values(r.dirs).forEach(d=>d.stops.forEach(s=>{(ROUTES_AT[s]=ROUTES_AT[s]||new Set()).add(r.id)})));
 const STOP_GROUPS=[['田代地区コミュニティバスのバス停',TASHIRO],['路線バス・直行バスのバス停',[...new Set([...KAIGAN,...CHUO,...DIRECT])].filter(s=>!TASHIRO.includes(s))],['大根占地区コミュニティバスのバス停',[...new Set(Object.values(ROUTES.find(r=>r.id==='oonejime').dirs).flatMap(d=>d.stops))].filter(s=>![...TASHIRO,...KAIGAN,...CHUO].includes(s))],['鹿屋〜鹿児島空港線のバス停',AIRPORT_A.filter(s=>![...KAIGAN,...CHUO,...DIRECT].includes(s))]];
 const ALL=STOP_GROUPS.flatMap(g=>g[1]);
@@ -651,7 +655,7 @@ let shRoute=null;
 function routeStops(r){const D=r.dirs[PICK_DIR[r.id]]||Object.values(r.dirs)[0];return D.stops}
 function drawSheet(){
   const me=sel.value;
-  shTabs.innerHTML=ROUTES.map(r=>`<button type="button" role="tab" data-r="${r.id}" aria-selected="${r.id===shRoute}" style="--c:${r.color}"><i style="background:${r.color}"></i>${esc(r.short)}</button>`).join('');
+  shTabs.innerHTML=ROUTES_UI.map(r=>`<button type="button" role="tab" data-r="${r.id}" aria-selected="${r.id===shRoute}" style="--c:${r.color}"><i style="background:${r.color}"></i>${esc(r.short)}</button>`).join('');
   const r=ROUTES.find(x=>x.id===shRoute),st=routeStops(r);
   shDir.textContent=`${r.name}　${st[0]} → ${st[st.length-1]}`;
   shList.innerHTML=st.map(s=>{const others=[...(ROUTES_AT[s]||[])].filter(id=>id!==r.id).map(id=>ROUTES.find(x=>x.id===id));
@@ -812,7 +816,7 @@ function render(){
   vn.querySelectorAll('.trip').forEach(b=>b.onclick=()=>{const k=b.dataset.k;open=open===k?null:k;render()});
   // 時刻表（路線別）
   const R=ROUTES.find(r=>r.id===route);
-  let a='<div class="rsel" role="group" aria-label="路線">'+ROUTES.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===route}">${esc(r.short)}</button>`).join('')+'</div>';
+  let a='<div class="rsel" role="group" aria-label="路線">'+ROUTES_UI.map(r=>`<button data-r="${r.id}" aria-pressed="${r.id===route}">${esc(r.short)}</button>`).join('')+'</div>';
   a+=`<h3>${esc(R.name)}</h3>`;if(R.note)a+=`<p class="rnote">${esc(R.note)}</p>`;
   if(R.partial)a+=`<p class="legend">主なバス停だけを載せています。途中のバス停の時刻は、下の出典の時刻表で確かめてください。</p>`;
   {const sp=special(R.id,vd);if(!R.courses&&sp&&sp.type==='off')a+=`<div class="cday"><span class="off">${dn}は運休です（${esc(sp.why)}）</span></div>`}
@@ -1024,7 +1028,7 @@ function selectStop(s,{fly=false}={}){
 
 // 路線のボタン（押すと、その路線全体が見えるように地図を合わせる）
 {const box=document.getElementById('chips');
-  ROUTES.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.dark||r.color);
+  ROUTES_UI.forEach(r=>{const b=document.createElement('button');b.className='chip';b.type='button';b.dataset.r=r.id;b.setAttribute('aria-pressed','false');b.style.setProperty('--rc',r.dark||r.color);
     b.innerHTML=`<i class="${DOTTED.has(r.id)?'dash':''}" style="background:${r.color};color:${r.color}"></i>${esc(r.short)}`;
     // もう一度押すと、全部の路線の表示に戻る
     b.onclick=()=>{if(focusRoute===r.id){setFocus(null);return}

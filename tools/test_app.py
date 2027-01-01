@@ -300,6 +300,9 @@ with sync_playwright() as p:
     p_.click('.seg button[data-mode="auto"]'); q4 = p_.inner_text('.cday'); c_.close()
     check(g1 == ['tue', 'tue'] and '1/5（火）は「池田」に停まりません' in q1 and g2 == ['wed', 'wed'] and g3 is None and q3.count('1/9（土）は運休') == 2 and '今日は運休' in q4, f'日付を選ぶと、大根占コミュニティの地図と時刻表もその日になる（{g1}{g2}{g3}）（v65）')
     check(op[0] == 1 and op[1] < .5, f'最初の地図でも、その日に走らないコースは薄い（{op}）（v65）')
+    c_, p_, ee = at((2027, 1, 5, 12, 0), '大根占'); errs63 += ee; p_.click('#tab-all'); p_.click('#stopbtn'); p_.wait_for_timeout(200)
+    od = p_.evaluate("['.chip','.rsel button','.sh-tabs button'].map(q=>[...document.querySelectorAll(q)].map(b=>b.dataset.r).join())"); c_.close()
+    check(set(od) == {'oonejime,tashiro,kaigan,chuo,direct,airport'}, f'路線の並びが3か所とも同じ：大根占・田代・海岸線・中央線・直行・空港（{od[0]}）（v69）')
     e4x = errs63 + e8 + e9 + e10 + e11 + e12 + e13 + e14 + e15 + e16 + e17 + e18 + e19 + e20 + e21
     check(not e4x, '大根占コミュニティでエラーが出ていない ' + ' / '.join(e4x[:3]))
     c, pg, e4 = at((2026, 11, 20, 21, 30), '大根占')
